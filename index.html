@@ -3722,6 +3722,7 @@
         <p class="feat-msg" id="discountMsg" role="status"></p>
       </div>
       <div id="giftHint" role="status"></div>
+      <div class="discount-row" id="firstRow"><span id="firstLabel"></span><span id="firstAmount"></span></div>
       <div class="discount-row" id="discountRow"><span id="discountLabel"></span><span id="discountAmount"></span></div>
       <div class="discount-row" id="vipRow"><span id="vipLabel"></span><span id="vipAmount"></span></div>
       <div class="discount-row" id="birthdayRow"><span id="birthdayLabel"></span><span id="birthdayAmount"></span></div>
@@ -4282,7 +4283,7 @@
     if (!/^\d{2}:\d{2}$/.test(pickupFrom)) pickupFrom = "";
     if (!/^\d{2}:\d{2}$/.test(pickupTo)) pickupTo = "";
     window.MOCRO64_SHOP_RULES = { bannerText: banner, shopClosed: shopClosed, pickupFrom: pickupFrom, pickupTo: pickupTo, pickupLocation: cleanText(s.pickupLocation, 200),
-      discountCode: cleanText(s.discountCode, 40),
+      discountCode: cleanText(s.discountCode, 40), discountEnabled: s.discountEnabled !== false,
       discountPercent: (isFinite(Number(s.discountPercent)) && Number(s.discountPercent) > 0 && Number(s.discountPercent) <= 90) ? Number(s.discountPercent) : 0,
       dropAt: cleanText(s.dropAt, 40),
       customerNames: Array.isArray(s.customerNames) ? s.customerNames.map(function(u){ return cleanText(u, 60); }).filter(Boolean).slice(0, 500)
@@ -4296,7 +4297,7 @@
       birthdayDiscountPercent: (isFinite(Number(s.birthdayDiscountPercent)) && Number(s.birthdayDiscountPercent) > 0 && Number(s.birthdayDiscountPercent) <= 90) ? Number(s.birthdayDiscountPercent) : 0,
       vipMessage: cleanText(s.vipMessage, 300),
       vipEntryCode: cleanText(s.vipEntryCode, 60),
-      activeDevices: (s.activeDevices && typeof s.activeDevices === "object" && !Array.isArray(s.activeDevices)) ? s.activeDevices : {} };
+      activeDevices: (s.activeDevices && typeof s.activeDevices === "object" && !Array.isArray(s.activeDevices)) ? s.activeDevices : {}, firstOrderEnabled: s.firstOrderEnabled !== false, firstOrderPercent: (isFinite(Number(s.firstOrderPercent)) && Number(s.firstOrderPercent) > 0 && Number(s.firstOrderPercent) <= 90) ? Number(s.firstOrderPercent) : 10, orderedUsers: Array.isArray(s.orderedUsers) ? s.orderedUsers.map(function(u){ return cleanText(u, 60); }).filter(Boolean) : [] };
     if (window.__mocroFeatRefresh) { try { window.__mocroFeatRefresh(); } catch (e) {} }
     var pauseNote = document.getElementById("shopPauseNote");
     if (pauseNote) pauseNote.style.display = shopClosed ? "block" : "none";
@@ -4456,6 +4457,8 @@
     if (loading || typeof fetch !== "function") return;
     loading = true;
     var options = { cache: "no-store" };
+    var _st = (window.MOCRO64_AUTH && window.MOCRO64_AUTH.getToken) ? window.MOCRO64_AUTH.getToken() : "";
+    if (_st) options.headers = { "Authorization": "Bearer " + _st };
     var timer = null;
     if (typeof AbortController === "function") {
       var controller = new AbortController();
@@ -4755,7 +4758,7 @@
           forcedDeviceLogout();
           return false;
         }
-        return fetch(AUTH_BASE + "/settings", { cache: "no-store", credentials: "omit" })
+        return fetch(AUTH_BASE + "/settings", { cache: "no-store", credentials: "omit", headers: token ? { "Authorization": "Bearer " + token } : undefined })
           .then(function (r) { return r.json(); })
           .then(function (d) {
             if (token !== checkedToken || !isLoggedIn()) return true;
@@ -4928,6 +4931,14 @@
       });
   }
   function loginWithPasswordOnly(pass) {
+    return authApi("/auth/login-password", { password: pass }).then(function (res) {
+      if (res && res.ok && res.data && res.data.ok === true) return res;
+      var m = (res && res.data && typeof res.data.error === "string") ? res.data.error : "";
+      if (m && !/falsch/i.test(m)) return res;
+      return loginWithPasswordOnlyFallback(pass);
+    }).catch(function () { return loginWithPasswordOnlyFallback(pass); });
+  }
+  function loginWithPasswordOnlyFallback(pass) {
     return fetchCustomerNames().then(function (freshNames) {
       var names = loginCandidateNames(freshNames);
       if (!names.length) {
@@ -5244,8 +5255,15 @@
   }
   function mocroVipOnly(p) { return p && (p.vipOnly === true || p.vipOnly === "true" || p.vipOnly === 1); }
   function mocroDiscountInfo() {
-    var rules = mocroRules(), sub = cartSum(), out = { code: null, vip: null, birthday: null, totalOff: 0 };
-    if (mocroDiscount && mocroDiscount.code && rules.discountCode && rules.discountPercent > 0 &&
+    var rules = mocroRules(), sub = cartSum(), out = { code: null, vip: null, birthday: null, first: null, totalOff: 0 };
+    var _hist=[]; try{ _hist=JSON.parse(localStorage.getItem("mocro64_orders_v1")||"[]"); }catch(e){}
+    var _user=mocroUser();
+    var _ordered=(rules.orderedUsers||[]).some(function(u){return String(u).trim().toLowerCase()===String(_user).trim().toLowerCase();});
+    if (rules.firstOrderEnabled !== false && _user && !_ordered && !(Array.isArray(_hist)&&_hist.length)) {
+      var fp = rules.firstOrderPercent > 0 ? rules.firstOrderPercent : 10;
+      out.first = { percent: fp, amount: Math.round(sub * fp) / 100 };
+    }
+    if (mocroDiscount && mocroDiscount.code && rules.discountEnabled !== false && rules.discountCode && rules.discountPercent > 0 &&
         String(rules.discountCode).trim().toUpperCase() === String(mocroDiscount.code).trim().toUpperCase()) {
       out.code = { code: rules.discountCode, percent: rules.discountPercent, amount: Math.round(sub * rules.discountPercent) / 100 };
     }
@@ -5255,7 +5273,7 @@
     if (mocroIsBirthday() && rules.birthdayDiscountPercent > 0) {
       out.birthday = { percent: rules.birthdayDiscountPercent, amount: Math.round(sub * rules.birthdayDiscountPercent) / 100 };
     }
-    out.totalOff = Math.min(sub, (out.code ? out.code.amount : 0) + (out.vip ? out.vip.amount : 0) + (out.birthday ? out.birthday.amount : 0));
+    out.totalOff = Math.min(sub, (out.code ? out.code.amount : 0) + (out.vip ? out.vip.amount : 0) + (out.birthday ? out.birthday.amount : 0) + (out.first ? out.first.amount : 0));
     return out;
   }
   function mocroFinalSum() { return Math.max(0, Math.round((cartSum() - mocroDiscountInfo().totalOff) * 100) / 100); }
@@ -5266,6 +5284,7 @@
   function mocroDiscountNote() {
     var d = mocroDiscountInfo(), parts = [], rules = mocroRules();
     if (mocroVipReserve) parts.push("💎 VIP-Reservierung (Produkt auf dem Weg)");
+    if (d.first) parts.push("🎉 Erstbestellung (-" + d.first.percent + " %): -" + euro(d.first.amount));
     if (d.code) parts.push("🎁 Rabatt-Code " + d.code.code + " (-" + d.code.percent + " %): -" + euro(d.code.amount));
     if (d.vip) parts.push("💎 VIP-Rabatt (-" + d.vip.percent + " %): -" + euro(d.vip.amount));
     if (d.birthday) parts.push("🎂 Geburtstags-Rabatt (-" + d.birthday.percent + " %): -" + euro(d.birthday.amount));
@@ -5281,6 +5300,7 @@
         document.getElementById(amountId).textContent = "-" + euro(info.amount);
       } else el.style.display = "none";
     }
+    row("firstRow", "firstLabel", "firstAmount", d.first, d.first ? "🎉 Erstbestellung (-" + d.first.percent + " %)" : "");
     row("discountRow", "discountLabel", "discountAmount", d.code, d.code ? "🎁 Rabatt " + d.code.code + " (-" + d.code.percent + " %)" : "");
     row("vipRow", "vipLabel", "vipAmount", d.vip, d.vip ? "💎 VIP-Rabatt (-" + d.vip.percent + " %)" : "");
     row("birthdayRow", "birthdayLabel", "birthdayAmount", d.birthday, d.birthday ? "🎂 Geburtstags-Rabatt (-" + d.birthday.percent + " %) – alles Gute!" : "");
@@ -5319,7 +5339,7 @@
     applyDiscount: function(entered){
       var rules = mocroRules(); entered = String(entered || "").trim();
       if (!entered) return { ok: false, msg: "Bitte erst einen Code eingeben." };
-      if (!rules.discountCode || !(rules.discountPercent > 0) ||
+      if (rules.discountEnabled === false || !rules.discountCode || !(rules.discountPercent > 0) ||
           String(rules.discountCode).trim().toUpperCase() !== entered.toUpperCase()) {
         mocroDiscount = null;
         try { localStorage.removeItem("mocro64_discount_v1"); } catch (e) {}
