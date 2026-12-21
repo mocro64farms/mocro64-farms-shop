@@ -1931,6 +1931,7 @@
     filter:drop-shadow(3px 3px 0 #c10500) drop-shadow(0 6px 14px rgba(0,0,0,.65));
   }
   .card .desc{ color:#d6d6d6; }
+  .card .thc-cbd{ color:#ffffff; margin:-4px 0 0; font-size:1rem; font-weight:800; letter-spacing:.02em; }
   .stock-badge{
     border-radius:10px; font-family:"Anton","Archivo",sans-serif; font-weight:400;
   }
@@ -3560,9 +3561,24 @@
     if (p.status==="verfuegbar") return "verfuegbar";
     return p.available===false ? "ausverkauft" : "verfuegbar";
   }
+  // THC/CBD aus der Admin-App: Zahl oder Text, mit oder ohne %-Zeichen.
+  // Leer/fehlend = "" (dann wird auf der Karte nichts angezeigt).
+  function percentValue(v) {
+    if (typeof v!=="number" && typeof v!=="string") return "";
+    var s = String(v).trim().replace(/\s*%+$/, "").trim();
+    if (/^\d+\.\d+$/.test(s)) s = s.replace(".", ",");
+    return s;
+  }
+  function thcCbdLine(p) {
+    var parts = [];
+    var thc = percentValue(p && p.thc), cbd = percentValue(p && p.cbd);
+    if (thc) parts.push("THC: " + thc + " %");
+    if (cbd) parts.push("CBD: " + cbd + " %");
+    return parts.join(" • ");
+  }
   // Gemeinsames Katalog-Format mit der Admin-App. ALLE Felder werden uebernommen:
   // pro Produkt id, name, description, category, badge, imageUrl, available,
-  // status, stockGrams, variants[{grams,price}] – plus shop-weit announcement.
+  // status, stockGrams, thc, cbd, variants[{grams,price}] – plus shop-weit announcement.
   // Reihenfolge wie im Katalog; neue Produkte erscheinen, geloeschte verschwinden.
   function validCatalog(data) {
     if (!data || !Array.isArray(data.products)) return null;
@@ -3602,6 +3618,7 @@
         available:p.available!==false,
         status:(st==="verfuegbar" || st==="aufdemweg" || st==="ausverkauft") ? st : "",
         stockGrams:stockGrams(p),
+        thc:percentValue(p.thc), cbd:percentValue(p.cbd),
         imageUrl: typeof p.imageUrl==="string" ? p.imageUrl.trim() : "", variants:variants });
     });
     // Leere Produktliste = Inhaber hat alles geloescht (gueltig).
@@ -3761,6 +3778,7 @@
       }
       var tag = productBadge(p);
       var desc = productDescription(p);
+      var thcCbd = thcCbdLine(p);
       var chips = p.variants.map(function (v) {
         var isBestChip = p.variants.length > 1 && v.grams === best.grams;
         var tooMuch = stock!==null && v.grams > stock;
@@ -3796,6 +3814,7 @@
           '<span class="pack-crimp" aria-hidden="true"></span>' + "</div>" +
         '<div class="body"><h3><svg class="bolt bolt-gold bolt-title" aria-hidden="true"><use href="#bolt"/></svg>' + esc(p.name) + "</h3>" +
           (desc ? '<p class="desc">' + esc(desc) + "</p>" : "") +
+          (thcCbd ? '<p class="thc-cbd">' + esc(thcCbd) + "</p>" : "") +
           stockHtml +
           '<div class="chips" role="group" aria-label="Menge für ' + esc(p.name) + '">' + chips + "</div>" +
           '<p class="pergram"><span class="price-line">' + sel.grams + ' g für <b>' +
