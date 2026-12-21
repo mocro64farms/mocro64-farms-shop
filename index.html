@@ -4295,7 +4295,8 @@
       vipBirthdays: (s.vipBirthdays && typeof s.vipBirthdays === "object" && !Array.isArray(s.vipBirthdays)) ? s.vipBirthdays : {},
       birthdayDiscountPercent: (isFinite(Number(s.birthdayDiscountPercent)) && Number(s.birthdayDiscountPercent) > 0 && Number(s.birthdayDiscountPercent) <= 90) ? Number(s.birthdayDiscountPercent) : 0,
       vipMessage: cleanText(s.vipMessage, 300),
-      vipEntryCode: cleanText(s.vipEntryCode, 60) };
+      vipEntryCode: cleanText(s.vipEntryCode, 60),
+      activeDevices: (s.activeDevices && typeof s.activeDevices === "object" && !Array.isArray(s.activeDevices)) ? s.activeDevices : {} };
     if (window.__mocroFeatRefresh) { try { window.__mocroFeatRefresh(); } catch (e) {} }
     var pauseNote = document.getElementById("shopPauseNote");
     if (pauseNote) pauseNote.style.display = shopClosed ? "block" : "none";
@@ -4651,6 +4652,7 @@
     /* Listener (z. B. Chat schliessen) duerfen den Sperr-Zustand
        nicht wieder aufheben. */
     applyLockState();
+    if (isLoggedIn()) startDeviceWatch(); else stopDeviceWatch();
   }
 
   /* Seite sperren, Token aber behalten (z. B. Netzfehler bei der
@@ -4686,6 +4688,127 @@
       throw err;
     });
   }
+
+
+  /* 📱 Nur 1 Gerät pro Kundenkonto (ohne Worker-Aenderung):
+     Jedes Geraet hat eine eigene Geraete-ID. Bei der Anmeldung traegt
+     sich das Geraet als aktives Geraet des Kontos ein (Marker im
+     Konto-Kanal /chat/send, chatId ist fest pro Benutzer) und
+     verdraengt damit die alte Anmeldung. Alle 30 Sekunden wird
+     geprueft, ob noch die eigene Geraete-ID aktiv ist – sonst
+     automatische Abmeldung. Zusaetzlich wird settings.activeDevices
+     geprueft (pflegt die Admin-App, z. B. „Geraet abmelden“). */
+  var DEVICE_KEY = "mocro64-device-id-v1";
+  var DEVICE_AT_KEY = "mocro64-device-registered-at-v1";
+  var deviceId = storageGet(DEVICE_KEY) || "";
+  if (!deviceId) {
+    deviceId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+      : "dev-" + Date.now().toString(36) + "-" +
+        Math.random().toString(36).slice(2, 12);
+    storageSet(DEVICE_KEY, deviceId);
+  }
+  var deviceRegisteredAt = Number(storageGet(DEVICE_AT_KEY)) || 0;
+  var deviceTimer = null;
+  var deviceChecking = false;
+
+  function latestDeviceMarker(messages) {
+    var found = null;
+    (Array.isArray(messages) ? messages : []).forEach(function (m) {
+      var text = String((m && m.text) || "");
+      if (text.indexOf("🔐GERAET:") === 0) {
+        found = { deviceId: text.slice("🔐GERAET:".length).trim(),
+                  at: Number(m.ts) || 0 };
+      }
+    });
+    return found;
+  }
+  function registerDevice() {
+    if (!token || !username) return Promise.resolve(false);
+    deviceRegisteredAt = Date.now();
+    storageSet(DEVICE_AT_KEY, String(deviceRegisteredAt));
+    return authApi("/chat/send", { token: token, text: "🔐GERAET:" + deviceId })
+      .then(function () { return true; })
+      .catch(function () { return false; });
+  }
+  function forcedDeviceLogout() {
+    var oldToken = token;
+    stopDeviceWatch();
+    pendingAction = null;
+    if (passInput) passInput.value = "";
+    setSession("", "", "device-logout", false);
+    openLogin(null, "📱 Auf anderem Gerät angemeldet – dieses Gerät wurde " +
+      "abgemeldet. Pro Konto ist nur 1 Gerät gleichzeitig erlaubt.");
+    window.scrollTo(0, 0);
+    if (oldToken) authApi("/auth/logout", { token: oldToken }).catch(function () {});
+  }
+  function checkDevice() {
+    if (!isLoggedIn() || deviceChecking) return Promise.resolve(true);
+    /* Kurz nach dem Eintragen nicht pruefen (Server braucht einen Moment). */
+    if (Date.now() - deviceRegisteredAt < 15000) return Promise.resolve(true);
+    deviceChecking = true;
+    var checkedToken = token, checkedUser = username;
+    return authApi("/chat/list", { token: checkedToken })
+      .then(function (res) {
+        if (token !== checkedToken || !isLoggedIn()) return true;
+        var marker = latestDeviceMarker(res.data && res.data.messages);
+        if (marker && marker.deviceId !== deviceId) {
+          forcedDeviceLogout();
+          return false;
+        }
+        return fetch(AUTH_BASE + "/settings", { cache: "no-store", credentials: "omit" })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            if (token !== checkedToken || !isLoggedIn()) return true;
+            var active = (d && d.settings && d.settings.activeDevices) || {};
+            var entry = null;
+            Object.keys(active).forEach(function (k) {
+              if (k.toLowerCase() === checkedUser.toLowerCase()) entry = active[k];
+            });
+            if (entry && Number(entry.at) > deviceRegisteredAt + 10000 &&
+                String(entry.deviceId || "") !== deviceId) {
+              forcedDeviceLogout();
+              return false;
+            }
+            return true;
+          }).catch(function () { return true; });
+      })
+      .catch(function () { return true; })
+      .then(function (ok) { deviceChecking = false; return ok; });
+  }
+  /* Gespeicherte Anmeldung (App/Webseite neu geoeffnet): nicht einfach
+     verdraengen, sondern pruefen. Ist ein anderes Geraet aktiv, wird
+     dieses hier abgemeldet. Ist noch keins eingetragen (alte
+     Anmeldung vor diesem Update), traegt sich dieses Geraet ein. */
+  function claimDeviceOrLogout() {
+    if (!token || !username) return Promise.resolve(false);
+    var checkedToken = token;
+    return authApi("/chat/list", { token: checkedToken })
+      .then(function (res) {
+        if (token !== checkedToken) return false;
+        var marker = latestDeviceMarker(res.data && res.data.messages);
+        if (marker && marker.deviceId !== deviceId) {
+          forcedDeviceLogout();
+          return false;
+        }
+        if (!marker) return registerDevice();
+        deviceRegisteredAt = marker.at || deviceRegisteredAt;
+        storageSet(DEVICE_AT_KEY, String(deviceRegisteredAt));
+        return true;
+      })
+      .catch(function () { return true; });
+  }
+  function startDeviceWatch() {
+    if (deviceTimer) return;
+    deviceTimer = setInterval(function () {
+      if (!document.hidden) checkDevice();
+    }, 30000);
+  }
+  function stopDeviceWatch() {
+    if (deviceTimer) { clearInterval(deviceTimer); deviceTimer = null; }
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && isLoggedIn()) checkDevice();
+  });
 
   function showLoginError(msg) {
     if (!errorEl) return;
@@ -4855,6 +4978,7 @@
           storageSet(PASS_KEY, password);
           setSession(String(data.token),
             String(data.username), "login", true);
+          registerDevice();
           if (action) action();
           return;
         }
@@ -4902,6 +5026,8 @@
           renderAccount();
           announce("password-confirmed");
           applyLockState();
+          registerDevice();
+          startDeviceWatch();
           return true;
         }
         return false;
@@ -4970,6 +5096,7 @@
           showLoginError("");
           setSession(checkedToken,
             String(data.username || username), "verify", true);
+          claimDeviceOrLogout();
           return;
         }
         if (res.status === 401 || res.status === 403) {
@@ -5004,6 +5131,7 @@
     getPassword: function () { return isLoggedIn() ? password : ""; },
     confirmPassword: confirmPassword,
     getToken: function () { return isLoggedIn() ? token : ""; },
+    getDeviceId: function () { return deviceId; },
     requireLogin: requireLogin,
     openLogin: function () { openLogin(null); },
     logout: doLogout
