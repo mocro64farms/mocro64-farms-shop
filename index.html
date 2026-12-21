@@ -2239,6 +2239,26 @@
     font-family:"Anton","Archivo",sans-serif; font-size:1.9rem; letter-spacing:.16em; color:#ffffff;
   }
   .order-success .success-text{ display:block; margin-top:10px; font-weight:700; color:#d9ffe9; line-height:1.5; }
+  /* Bestell-Bestaetigung im Kunden-Chat (oeffnet automatisch nach
+     erfolgreicher Bestellung, direkt ueber dem Eingabefeld) */
+  .chat-order-confirmation{
+    flex:0 0 auto; margin:0 16px 12px; padding:14px 16px; border-radius:14px;
+    text-align:center; border:2.5px solid #19d67c; background:rgba(25,214,124,.16);
+    box-shadow:0 0 26px rgba(25,214,124,.35);
+  }
+  .chat-order-confirmation[hidden]{ display:none; }
+  .chat-order-confirmation .confirm-title{
+    display:block; font-family:"Anton","Archivo",sans-serif; text-transform:uppercase;
+    letter-spacing:.05em; font-size:1.22rem; line-height:1.2; color:#ffffff;
+  }
+  .chat-order-confirmation .confirm-code{
+    display:inline-block; margin:9px auto 2px; padding:7px 20px; border-radius:999px;
+    border:2px dashed #19d67c; background:#0d0d0d;
+    font-family:"Anton","Archivo",sans-serif; font-size:1.55rem; letter-spacing:.16em; color:#ffffff;
+  }
+  .chat-order-confirmation .confirm-text{
+    display:block; margin-top:8px; font-weight:700; color:#d9ffe9; line-height:1.45; font-size:.96rem;
+  }
   .anon-order-btn small{
     display:block; font-family:"Archivo",sans-serif; font-weight:800;
     text-transform:none; letter-spacing:0; font-size:.92rem; color:#c10500; margin-top:3px;
@@ -2763,8 +2783,9 @@
         </div>
         <p class="howto">
           So geht es: Mit deinem Kunden-Zugang <b>anmelden</b>, dann auf <b>„📦 Jetzt bestellen“</b> tippen –
-          deine Bestellung geht direkt an den Inhaber. Du bekommst eine Bestätigung mit deinem
-          <b>Abhol-Code</b>, den du bei der Abholung nennst. Fragen? Schreib einfach im Bot-Chat.
+          deine Bestellung geht direkt an den Inhaber und dein <b>Chat mit dem Inhaber öffnet sich
+          automatisch</b>. Dort siehst du die Bestätigung mit deinem <b>Abhol-Code</b>, den du bei der
+          Abholung nennst, und kannst direkt weiterschreiben.
         </p>
         <div class="order-success" id="orderSuccess" role="status"></div>
         <div class="toast" id="toast" role="status"></div>
@@ -2850,6 +2871,8 @@
     </div>
 
     <div class="chat-messages" id="chatMessages" aria-live="polite" aria-label="Nachrichtenverlauf"></div>
+
+    <div class="chat-order-confirmation" id="chatOrderConfirmation" role="status" hidden></div>
 
     <div class="chat-setup" id="chatSetup" hidden>
       Der Bot-Chat wird gerade eingerichtet – bitte versuch es gleich noch einmal.
@@ -4440,11 +4463,21 @@
             esc(confirmedCode) + "</b><br>Abholung: " + esc(sentWhen) +
             " · Gesamt: " + esc(euro(sentTotal)) +
             "<br>Zahlung bei Abholung. Bitte nenne bei der Abholung deinen Abhol-Code." +
-            "<br>Fragen? Schreib einfach im Bot-Chat.</span>";
+            "<br>Dein Chat mit dem Inhaber öffnet sich automatisch – dort kannst du direkt weiterschreiben.</span>";
         orderSuccessEl.className = "order-success show";
         orderSuccessEl.scrollIntoView({ behavior: "smooth", block: "center" });
       } else {
         showToast("✓ Bestellung erhalten! Dein Abhol-Code: " + confirmedCode);
+      }
+      /* Automatisch in den Kunden-Chat mit dem Inhaber wechseln:
+         Bestaetigung mit Abhol-Code dort sichtbar, direkt
+         weiterschreiben moeglich. Nur nach erfolgreicher Bestellung. */
+      if (window.MOCRO64_CHAT && window.MOCRO64_CHAT.openAfterOrder) {
+        window.MOCRO64_CHAT.openAfterOrder({
+          code: confirmedCode,
+          when: sentWhen,
+          total: euro(sentTotal)
+        });
       }
     }).catch(function (err) {
       if (timer) clearTimeout(timer);
@@ -4669,6 +4702,7 @@
   var nickSaveBtn = document.getElementById("chatNicknameSave");
   var statusEl = document.getElementById("chatStatus");
   var messagesEl = document.getElementById("chatMessages");
+  var orderConfirmationEl = document.getElementById("chatOrderConfirmation");
   var setupEl = document.getElementById("chatSetup");
   var form = document.getElementById("chatForm");
   var input = document.getElementById("chatInput");
@@ -5078,6 +5112,10 @@
       /* Gesperrt: Chat zu, Verlauf raus, keine Badge-Zahl. */
       serverMessages = [];
       localMessages = [];
+      if (orderConfirmationEl) {
+        orderConfirmationEl.hidden = true;
+        orderConfirmationEl.innerHTML = "";
+      }
       if (isOpen) closeChat();
       stopPolling();
       updateBadge();
@@ -5111,7 +5149,7 @@
     }, 30000);
   }
 
-  function openChat() {
+  function openChat(focusInput) {
     isOpen = true;
     chatStarted = true;
     overlay.classList.add("open");
@@ -5123,8 +5161,46 @@
     }
     loadMessages(true);
     startPolling();
-    setTimeout(function () { input.focus(); }, 80);
+    if (focusInput !== false) {
+      setTimeout(function () { input.focus(); }, 80);
+    }
   }
+  /* Nach erfolgreicher Bestellung: Kunden-Chat mit dem Inhaber
+     automatisch oeffnen. Die Bestaetigung mit Abhol-Code bleibt
+     ueber dem Eingabefeld sichtbar (auch waehrend der Verlauf
+     laedt und bei neuen Antworten), darunter kann der Kunde
+     direkt weiterschreiben. Die Bestellung selbst steht zusaetzlich
+     als Nachricht im Verlauf (Server traegt sie in den Chat ein).
+     Keine Tastatur automatisch oeffnen, damit die Bestaetigung
+     auf dem Handy nicht verdeckt wird. */
+  function openChatAfterOrder(info) {
+    info = info || {};
+    if (orderConfirmationEl) {
+      orderConfirmationEl.innerHTML = "";
+      var title = document.createElement("span");
+      title.className = "confirm-title";
+      title.textContent = "✅ Bestellung erhalten!";
+      orderConfirmationEl.appendChild(title);
+      if (info.code) {
+        var code = document.createElement("span");
+        code.className = "confirm-code";
+        code.textContent = String(info.code);
+        orderConfirmationEl.appendChild(code);
+      }
+      var text = document.createElement("span");
+      text.className = "confirm-text";
+      text.textContent =
+        (info.code ? "Dein Abhol-Code: " + info.code + ". " : "") +
+        (info.when ? "Abholung: " + info.when + ". " : "") +
+        (info.total ? "Gesamt: " + info.total + " – Zahlung bei Abholung. " : "") +
+        "Du bist jetzt im Chat mit dem Inhaber – schreib hier einfach direkt weiter.";
+      orderConfirmationEl.appendChild(text);
+      orderConfirmationEl.hidden = false;
+    }
+    openChat(false);
+    setStatus("✅ Bestellung erhalten – du kannst hier direkt mit dem Inhaber schreiben.", "ok");
+  }
+  window.MOCRO64_CHAT = { openAfterOrder: openChatAfterOrder };
   function closeChat() {
     isOpen = false;
     overlay.classList.remove("open");
