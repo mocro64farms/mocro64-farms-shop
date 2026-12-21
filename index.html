@@ -2562,6 +2562,29 @@
   }
   .secure-confirm-actions button:active{ transform:scale(.97); }
   .secure-confirm-actions button:disabled{ opacity:.55; cursor:wait; }
+  .secure-pass-prompt{
+    margin-top:11px; padding:14px; border-radius:12px;
+    border:2px solid #e10600; background:rgba(225,6,0,.16); color:#ffe1dd;
+    font-weight:700; line-height:1.45;
+  }
+  .secure-pass-prompt[hidden]{ display:none; }
+  .secure-pass-prompt form{ display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
+  .secure-pass-prompt input{
+    flex:1 1 180px; min-height:50px; padding:0 14px; border-radius:10px;
+    border:1.5px solid rgba(255,255,255,.75); background:#141414; color:#ffffff;
+    font-size:1rem; font-weight:700;
+  }
+  .secure-pass-prompt button{
+    flex:1 1 140px; min-height:50px; padding:0 16px; border-radius:10px;
+    border:2px solid #ffffff; color:#ffffff;
+    background:linear-gradient(135deg,#ff2a1f,#c10500);
+    box-shadow:4px 4px 0 rgba(0,0,0,.85);
+    font-family:"Anton","Archivo",sans-serif; text-transform:uppercase;
+    letter-spacing:.05em; font-size:1rem;
+  }
+  .secure-pass-prompt button:disabled{ opacity:.55; cursor:wait; }
+  .secure-pass-error{ color:#ffb3ab; font-weight:800; margin-top:8px; }
+  .secure-pass-error:empty{ display:none; }
   .chat-msg.unreadable .chat-bubble{ font-style:italic; opacity:.85; }
   @media (max-width:560px){
     .secure-restart-btn{ margin-left:0; width:100%; }
@@ -3852,6 +3875,17 @@
         <span class="secure-nick" id="secureChatNickname">····</span>
         <button type="button" class="secure-restart-btn" id="secureChatRestart">↻ Chat neu starten</button>
       </div>
+      <div class="secure-pass-prompt" id="secureChatPassPrompt" hidden>
+        🔑 Bitte einmal dein Passwort eingeben – dann steht es als dein
+        Chat-Name statt „Gast“.
+        <form id="secureChatPassForm">
+          <input type="password" id="secureChatPassInput"
+            placeholder="Passwort" autocomplete="current-password"
+            aria-label="Passwort für den Chat-Namen">
+          <button type="submit" id="secureChatPassBtn">Übernehmen</button>
+        </form>
+        <p class="secure-pass-error" id="secureChatPassError" role="alert"></p>
+      </div>
       <div class="secure-confirm" id="secureChatConfirm" hidden>
         Chat wirklich neu starten? Du bekommst neue Schlüssel.
         Die alten Nachrichten kannst du danach nicht mehr lesen.
@@ -4848,6 +4882,32 @@
       });
   }
 
+  /* Alte Anmeldung ohne gespeichertes Passwort: einmal Passwort
+     eingeben, gegen die laufende Anmeldung pruefen (/auth/login mit
+     dem angemeldeten Namen) und dann lokal merken – der sichere Chat
+     nutzt es als Chat-Name statt Gast-XXXX. */
+  function confirmPassword(pass) {
+    if (!isLoggedIn() || !pass) return Promise.resolve(false);
+    var checkedUser = username;
+    return authApi("/auth/login", { username: checkedUser, password: pass })
+      .then(function (res) {
+        var data = res.data;
+        if (res.ok && data && data.ok === true && data.token &&
+            String(data.username || "").toLowerCase() ===
+              checkedUser.toLowerCase()) {
+          password = pass;
+          storageSet(PASS_KEY, password);
+          token = String(data.token);
+          storageSet(TOKEN_KEY, token);
+          renderAccount();
+          announce("password-confirmed");
+          applyLockState();
+          return true;
+        }
+        return false;
+      }).catch(function () { return false; });
+  }
+
   function doLogout() {
     var oldToken = token;
     pendingAction = null;
@@ -4942,6 +5002,7 @@
     isUnlocked: isLoggedIn,
     getUsername: function () { return isLoggedIn() ? username : ""; },
     getPassword: function () { return isLoggedIn() ? password : ""; },
+    confirmPassword: confirmPassword,
     getToken: function () { return isLoggedIn() ? token : ""; },
     requireLogin: requireLogin,
     openLogin: function () { openLogin(null); },
@@ -6451,6 +6512,11 @@
   var closeBtn = document.getElementById("secureChatClose");
   var nickEl = document.getElementById("secureChatNickname");
   var restartBtn = document.getElementById("secureChatRestart");
+  var passPromptEl = document.getElementById("secureChatPassPrompt");
+  var passForm = document.getElementById("secureChatPassForm");
+  var passInputEl = document.getElementById("secureChatPassInput");
+  var passBtn = document.getElementById("secureChatPassBtn");
+  var passErrorEl = document.getElementById("secureChatPassError");
   var confirmEl = document.getElementById("secureChatConfirm");
   var confirmYes = document.getElementById("secureChatConfirmYes");
   var confirmNo = document.getElementById("secureChatConfirmNo");
@@ -6562,24 +6628,31 @@
   var lastAuthRetryAt = 0;
   var savedWatermarkText = null;
   var orderStatusText = "";
+  var pendingOrderText = "";
+  var confirmingPass = false;
 
   function setStatus(text, cls) {
     statusEl.textContent = text || "";
     statusEl.className = "chat-status" + (cls ? " " + cls : "");
   }
-  function chatNickname() {
+  function knownPassword() {
     var pw = (window.MOCRO64_AUTH && window.MOCRO64_AUTH.getPassword)
       ? window.MOCRO64_AUTH.getPassword() : "";
     if (!pw) { try { pw = localStorage.getItem("mocro64-auth-password-v1") || ""; } catch (e) {} }
-    pw = String(pw || "").slice(0, 30);
-    return pw || (identity ? identity.nickname : "Gast-····");
+    return String(pw || "").slice(0, 30);
+  }
+  /* Nie Gast anzeigen: ohne bekanntes Passwort Platzhalter +
+     einmalige Passwort-Abfrage (alte Anmeldung). */
+  function chatNickname() {
+    return knownPassword() || "····";
   }
   function renderNickname() {
     nickEl.textContent = chatNickname();
     var cbadge = document.getElementById("vipChatBadge");
-    if (cbadge && cbadge.style.display !== "none" && chatNickname().indexOf("Gast-") !== 0) {
+    if (cbadge && cbadge.style.display !== "none" && knownPassword()) {
       cbadge.textContent = "💎 VIP · " + chatNickname();
     }
+    if (passPromptEl) passPromptEl.hidden = !!knownPassword();
   }
 
   /* Wasserzeichen: Im sicheren Chat steht dort nur die Marke
@@ -6619,8 +6692,8 @@
       typeof privateJwk.x === "string" && typeof privateJwk.y === "string" &&
       publicJwk.x === privateJwk.x && publicJwk.y === privateJwk.y;
     if (!keysOk || !/^anon-[A-Za-z0-9-]{8,}$/.test(chatId)) return null;
-    var pwNick = chatNickname();
-    if (pwNick.indexOf("Gast-") !== 0 && nickname !== pwNick) {
+    var pwNick = knownPassword();
+    if (pwNick && nickname !== pwNick) {
       /* Server speichert den Nickname nur beim Erstellen des Chats:
          einmalig neue Chat-ID (gleiche Schluessel), damit der
          Inhaber das Passwort statt Gast-XXXX sieht. */
@@ -6629,7 +6702,7 @@
       storageSet(CHAT_ID_KEY, chatId);
       storageSet(NICK_KEY, nickname);
     } else if (!validNickname(nickname)) {
-      nickname = pwNick.indexOf("Gast-") !== 0 ? pwNick : randomNickname();
+      nickname = pwNick || randomNickname();
       storageSet(NICK_KEY, nickname);
     }
     return {
@@ -6653,7 +6726,7 @@
       ]).then(function (jwks) {
         var next = {
           chatId: randomChatId(),
-          nickname: chatNickname().indexOf("Gast-") !== 0 ? chatNickname() : randomNickname(),
+          nickname: knownPassword() || randomNickname(),
           privateJwk: jwks[0],
           publicB64: jsonToB64(jwks[1])
         };
@@ -7043,6 +7116,15 @@
   }
   function refresh(forceScroll) {
     if (!isOpen) return Promise.resolve(false);
+    if (!knownPassword()) {
+      /* Alte Anmeldung ohne gespeichertes Passwort: erst einmal
+         Passwort abfragen, keinen Gast-Chat laden/starten. */
+      renderNickname();
+      setStatus("🔑 Bitte einmal dein Passwort eingeben – " +
+        "dann steht es als Chat-Name statt „Gast“.", "warn");
+      updateSendState();
+      return Promise.resolve(false);
+    }
     if (!hasCrypto()) {
       setStatus("Dein Browser kann die Verschlüsselung nicht – " +
         "bitte einen neueren Browser nutzen.", "warn");
@@ -7077,10 +7159,11 @@
   function updateSendState() {
     var cooling = Date.now() < cooldownUntil;
     sendBtn.disabled = sending || restarting || cooling ||
+      !knownPassword() ||
       ownerState !== "ready" || input.value.trim() === "";
     sendBtn.textContent = sending ? "Senden …" : "Senden";
     if (voiceBtn && !voiceRecorder) {
-      voiceBtn.disabled = sending || restarting || ownerState !== "ready";
+      voiceBtn.disabled = sending || restarting || !knownPassword() || ownerState !== "ready";
     }
     if (voiceSendBtn) voiceSendBtn.disabled = sending || restarting;
     if (voiceDiscardBtn) voiceDiscardBtn.disabled = sending || restarting;
@@ -7098,6 +7181,7 @@
     var isVoice = !!(existingLocal && existingLocal.voice && existingLocal.plain);
     var plain = isVoice ? existingLocal.plain
       : String(text || "").trim().slice(0, MAX_LEN);
+    if (!knownPassword()) { renderNickname(); if (passInputEl) passInputEl.focus(); return; }
     if (!plain || sending || restarting || !identity || !authToken()) return;
     if (ownerState !== "ready" || !sharedKey) {
       setStatus(ownerState === "setup"
@@ -7371,6 +7455,7 @@
   /* ---------- Chat neu starten ---------- */
   restartBtn.addEventListener("click", function () {
     if (sending || restarting) return;
+    if (!knownPassword()) { renderNickname(); if (passInputEl) passInputEl.focus(); return; }
     confirmEl.hidden = false;
     confirmNo.focus();
   });
@@ -7429,11 +7514,17 @@
     swapWatermarkToGuest();
     renderNickname();
     renderMessages(true);
-    if (ownerState !== "ready") setStatus("Sicherer Chat wird geladen …");
+    if (!knownPassword()) {
+      setStatus("🔑 Bitte einmal dein Passwort eingeben – " +
+        "dann steht es als Chat-Name statt „Gast“.", "warn");
+    } else if (ownerState !== "ready") setStatus("Sicherer Chat wird geladen …");
     refresh(true);
     startPolling();
     if (focusInput !== false) {
-      setTimeout(function () { input.focus(); }, 80);
+      setTimeout(function () {
+        if (!knownPassword() && passInputEl) passInputEl.focus();
+        else input.focus();
+      }, 80);
     }
   }
   /* Nach erfolgreicher Bestellung: sicheren Chat
@@ -7463,7 +7554,9 @@
         (info.code ? "Dein Abhol-Code: " + info.code + ". " : "") +
         (info.when ? "Abholung: " + info.when + ". " : "") +
         (info.total ? "Gesamt: " + info.total + " – Zahlung bei Abholung. " : "") +
-        "Du bist jetzt im 🔒 sicheren Chat als „" + chatNickname() + "“ – schreib hier einfach direkt weiter." +
+        (knownPassword()
+          ? "Du bist jetzt im 🔒 sicheren Chat als „" + chatNickname() + "“ – schreib hier einfach direkt weiter."
+          : "Bitte gib einmal dein Passwort ein – dann steht es als dein Chat-Name statt „Gast“.") +
         ((window.MOCRO64_SHOP_RULES && window.MOCRO64_SHOP_RULES.pickupLocation)
           ? " 📍 Abholort: " + window.MOCRO64_SHOP_RULES.pickupLocation : "");
       orderConfirmationEl.appendChild(text);
@@ -7472,15 +7565,24 @@
     orderStatusText =
       "✅ Bestellung erhalten – du kannst hier direkt im sicheren Chat schreiben.";
     openSecureChat(false);
-    if (info.code && window.MOCRO64_SECURE_CHAT && window.MOCRO64_SECURE_CHAT.sendText) {
-      window.MOCRO64_SECURE_CHAT.sendText(
-        "✅ Bestellung angekommen! Abhol-Code: " + info.code +
-        " – bitte bei der Abholung nennen.");
+    if (info.code) {
+      var orderText = "✅ Bestellung angekommen! Abhol-Code: " + info.code +
+        " – bitte bei der Abholung nennen.";
+      if (knownPassword() && window.MOCRO64_SECURE_CHAT &&
+          window.MOCRO64_SECURE_CHAT.sendText) {
+        window.MOCRO64_SECURE_CHAT.sendText(orderText);
+      } else {
+        /* Erst nach Passwort-Bestaetigung senden, nie als Gast. */
+        pendingOrderText = orderText;
+      }
     }
-    setStatus(orderStatusText, "ok");
+    setStatus(knownPassword() ? orderStatusText
+      : "🔑 Bitte einmal dein Passwort eingeben – dann steht es als Chat-Name statt „Gast“.",
+      knownPassword() ? "ok" : "warn");
   }
   window.MOCRO64_SECURE_CHAT = { openAfterOrder: openSecureChatAfterOrder,
     sendText: function (text) {
+      if (!knownPassword()) { renderNickname(); return Promise.resolve(false); }
       if (!authToken() || !hasCrypto()) return Promise.resolve(false);
       return ensureIdentity().then(function(){ return ensureOwnerKey(); })
         .then(function (ready) {
@@ -7517,6 +7619,58 @@
         menuToggle.setAttribute("aria-label", "Menü öffnen");
       }
       requestOpenSecureChat();
+    });
+  }
+  if (passForm) {
+    passForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (confirmingPass) return;
+      var pass = passInputEl ? passInputEl.value : "";
+      if (!pass) {
+        if (passErrorEl) passErrorEl.textContent = "Bitte Passwort eingeben.";
+        return;
+      }
+      if (!window.MOCRO64_AUTH || !window.MOCRO64_AUTH.confirmPassword) return;
+      confirmingPass = true;
+      if (passBtn) { passBtn.disabled = true; passBtn.textContent = "Prüfung …"; }
+      if (passErrorEl) passErrorEl.textContent = "";
+      window.MOCRO64_AUTH.confirmPassword(pass).then(function (ok) {
+        confirmingPass = false;
+        if (passBtn) { passBtn.disabled = false; passBtn.textContent = "Übernehmen"; }
+        if (!ok) {
+          if (passErrorEl) passErrorEl.textContent =
+            "Passwort falsch – bitte das Passwort deiner Anmeldung eingeben.";
+          if (passInputEl) { passInputEl.value = ""; passInputEl.focus(); }
+          return;
+        }
+        if (passInputEl) passInputEl.value = "";
+        /* Chat-ID rotieren, damit der Server den neuen Namen
+           (Passwort) speichert statt Gast-XXXX. Gleiche Schluessel. */
+        if (identity && identity.nickname !== knownPassword()) {
+          identity.chatId = randomChatId();
+          identity.nickname = knownPassword();
+          storageSet(CHAT_ID_KEY, identity.chatId);
+          storageSet(NICK_KEY, identity.nickname);
+          identityVersion++;
+          serverMessages = [];
+          localMessages = [];
+          lastListSignature = "";
+        }
+        renderNickname();
+        renderMessages(true);
+        setStatus("✓ Sicher verbunden als „" + chatNickname() + "“.", "ok");
+        updateSendState();
+        refresh(true).then(function () {
+          if (pendingOrderText) {
+            var txt = pendingOrderText;
+            pendingOrderText = "";
+            if (window.MOCRO64_SECURE_CHAT) {
+              window.MOCRO64_SECURE_CHAT.sendText(txt);
+            }
+          }
+        });
+        setTimeout(function () { input.focus(); }, 80);
+      });
     });
   }
   closeBtn.addEventListener("click", function () { closeSecureChat(false); });
