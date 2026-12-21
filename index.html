@@ -3502,6 +3502,27 @@
     body.mocro-fx-on .vip-gold-name{animation:none !important}
     .mocro-flash{display:none !important}
   }
+
+  /* === Design-Themen 1/2/4/15 (settings.designTheme) === */
+  body[data-design-theme="sterne"]{background:#02030d !important}
+  body[data-design-theme="sterne"] .mocro-fx-star{opacity:.9;box-shadow:0 0 8px #fff,0 0 18px #8ec5ff}
+  body[data-design-theme="sterne"] .mocro-fx-leaf{display:none !important}
+  body[data-design-theme="feuer"]{background:#0d0200 !important}
+  body[data-design-theme="feuer"] .brand-script,body[data-design-theme="feuer"] #headerShopName,body[data-design-theme="feuer"] #lockShopName{animation:mocroFireText 1.2s ease-in-out infinite}
+  body[data-design-theme="feuer"] #headerLogo,body[data-design-theme="feuer"] #navLogo,body[data-design-theme="feuer"] #lockLogo{animation:mocroFireLogo 1.2s ease-in-out infinite}
+  body[data-design-theme="blitz"]{background:#070713 !important}
+  body[data-design-theme="blitz"] .brand-script,body[data-design-theme="blitz"] #headerShopName{text-shadow:0 0 18px rgba(255,226,122,.95),0 0 42px rgba(255,180,0,.7)}
+  body[data-design-theme="schwarz-premium"]{background:#000 !important;color:#f5f0e6}
+  body[data-design-theme="schwarz-premium"] .mocro-fx-layer{display:none !important}
+  body[data-design-theme="schwarz-premium"] .card,body[data-design-theme="schwarz-premium"] .box,body[data-design-theme="schwarz-premium"] .panel{background:#0a0a0a !important;border-color:#c9a227 !important;box-shadow:0 0 0 1px rgba(201,162,39,.35),0 18px 40px rgba(0,0,0,.8) !important}
+  body[data-design-theme="schwarz-premium"] .brand-script,body[data-design-theme="schwarz-premium"] #headerShopName,body[data-design-theme="schwarz-premium"] #lockShopName{color:#f5c518 !important;text-shadow:0 0 22px rgba(245,197,24,.45)}
+</style>
+<style>
+/* 📵 Kein Kopieren von Texten (Eingabefelder ausgenommen) */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body *:not(input):not(textarea):not(select):not([contenteditable="true"]){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,select,[contenteditable="true"]{-webkit-user-select:text !important;user-select:text !important;-webkit-touch-callout:default !important}
+img{-webkit-user-drag:none}
 </style>
 </head>
 <body class="locked">
@@ -3684,6 +3705,7 @@
     <div id="backBanner" role="status"><span id="backBannerText"></span><button id="backBannerClose" type="button" aria-label="Schließen">✕</button></div>
     <div class="feat-bar">
       <span id="vipBadge">💎 VIP-Stammkunde</span>
+      <span id="stammBadge" style="display:none;background:linear-gradient(90deg,#f5c518,#ffe27a);color:#160a2e;border-radius:999px;padding:10px 16px;font-weight:900;align-items:center">⭐ Stammkunde</span>
       <input id="searchInput" type="text" placeholder="🔍 Produkt suchen …" autocomplete="off">
       <button id="favFilterBtn" class="feat-btn" type="button">❤️ Favoriten</button>
       <button id="nightBtn" class="feat-btn" type="button">🌙 Nacht</button>
@@ -3717,13 +3739,15 @@
       <div id="cartLines"></div>
       <p class="cart-notice" id="cartNotice" role="status" hidden></p>
       <div class="discount-box">
-        <label for="discountInput"><b>🎁 Rabatt-Code</b> (falls du einen hast)</label>
+        <label for="discountInput"><b>🎁 Rabatt-Code / 👥 Freunde-Code</b> (falls du einen hast)</label>
         <div class="discount-line"><input id="discountInput" type="text" placeholder="Code eingeben" autocomplete="off"><button id="discountBtn" class="feat-btn" type="button">Einlösen</button></div>
         <p class="feat-msg" id="discountMsg" role="status"></p>
       </div>
       <div id="giftHint" role="status"></div>
       <div class="discount-row" id="firstRow"><span id="firstLabel"></span><span id="firstAmount"></span></div>
       <div class="discount-row" id="discountRow"><span id="discountLabel"></span><span id="discountAmount"></span></div>
+      <div class="discount-row" id="friendRow"><span id="friendLabel"></span><span id="friendAmount"></span></div>
+      <p id="minOrderHint" role="status" style="display:none;color:#fb923c;font-weight:900;margin:10px 0"></p>
       <div class="discount-row" id="vipRow"><span id="vipLabel"></span><span id="vipAmount"></span></div>
       <div class="discount-row" id="birthdayRow"><span id="birthdayLabel"></span><span id="birthdayAmount"></span></div>
       <div class="total-row"><span>Gesamt</span><span class="amount" id="cartTotal">0 €</span></div>
@@ -3866,7 +3890,7 @@
       <div class="chat-head-row">
         <span class="secure-lock-icon" aria-hidden="true">🔒</span>
         <div class="chat-head-text">
-          <h2 id="secureChatTitle">🔒 Sicherer Chat</h2><span id="vipChatBadge">💎 VIP</span>
+          <h2 id="secureChatTitle">🔒 Sicherer Chat</h2><span id="vipChatBadge">💎 VIP</span><span id="stammChatBadge" style="display:none;background:linear-gradient(90deg,#f5c518,#ffe27a);color:#160a2e;border-radius:999px;padding:3px 10px;font-weight:900;font-size:13px;margin-left:8px">⭐ Stammkunde</span>
           <p id="secureChatHint">Ende-zu-Ende verschlüsselt. Nur du und der Inhaber können die Nachrichten lesen. Der Inhaber sieht dein Passwort als Chat-Name.</p>
         </div>
         <button type="button" class="chat-close" id="secureChatClose" aria-label="Sicheren Chat schließen">✕</button>
@@ -3918,6 +3942,10 @@
       <button type="button" class="quick-btn" data-quick="10 Minuten">10 Minuten</button>
       <button type="button" class="quick-btn" data-quick="Danke">Danke</button>
       <button type="button" class="quick-btn" data-quick="Bin unterwegs">Bin unterwegs</button>
+      <button type="button" class="quick-btn" data-quick="Alles klar">Alles klar</button>
+      <button type="button" class="quick-btn" data-quick="Bis gleich">Bis gleich</button>
+      <button type="button" class="quick-btn" data-quick="Kann ich später kommen?">Kann ich später kommen?</button>
+      <button type="button" class="quick-btn" data-quick="Ist noch was da?">Ist noch was da?</button>
     </div>
     <form class="chat-form" id="secureChatForm">
       <div class="chat-input-wrap">
@@ -4276,7 +4304,7 @@
       typeof s.background === "string" ? s.background : "", primary);
     var font = parseFont(typeof s.fontStyle === "string" ? s.fontStyle : "");
 
-    window.MOCRO64_DESIGN = { shopName: name, logoUrl: logo };
+    window.MOCRO64_DESIGN = { shopName: name, logoUrl: logo, designTheme: s.designTheme }; document.body.setAttribute("data-design-theme",["sterne","feuer","blitz","schwarz-premium"].indexOf(s.designTheme)>=0?s.designTheme:"standard"); if(s.designTheme==="blitz"&&window.__mocroFlash)window.__mocroFlash();
     var shopClosed = s.shopClosed === true || s.shopClosed === "true" || s.shopClosed === 1;
     var pickupFrom = cleanText(s.pickupFrom, 5);
     var pickupTo = cleanText(s.pickupTo, 5);
@@ -4297,8 +4325,23 @@
       birthdayDiscountPercent: (isFinite(Number(s.birthdayDiscountPercent)) && Number(s.birthdayDiscountPercent) > 0 && Number(s.birthdayDiscountPercent) <= 90) ? Number(s.birthdayDiscountPercent) : 0,
       vipMessage: cleanText(s.vipMessage, 300),
       vipEntryCode: cleanText(s.vipEntryCode, 60),
-      activeDevices: (s.activeDevices && typeof s.activeDevices === "object" && !Array.isArray(s.activeDevices)) ? s.activeDevices : {}, firstOrderEnabled: s.firstOrderEnabled !== false, firstOrderPercent: (isFinite(Number(s.firstOrderPercent)) && Number(s.firstOrderPercent) > 0 && Number(s.firstOrderPercent) <= 90) ? Number(s.firstOrderPercent) : 10, orderedUsers: Array.isArray(s.orderedUsers) ? s.orderedUsers.map(function(u){ return cleanText(u, 60); }).filter(Boolean) : [] };
+      activeDevices: (s.activeDevices && typeof s.activeDevices === "object" && !Array.isArray(s.activeDevices)) ? s.activeDevices : {},
+      autoLogoutMinutes: (s.autoLogoutMinutes === undefined || s.autoLogoutMinutes === null || s.autoLogoutMinutes === "" || typeof s.autoLogoutMinutes === "boolean" || !isFinite(Number(s.autoLogoutMinutes)) || Number(s.autoLogoutMinutes) < 0) ? 60 : Math.min(1440, Number(s.autoLogoutMinutes)),
+      vpnBlock: s.vpnBlock === true || s.vpnBlock === "true" || s.vpnBlock === 1 || s.vpnBlock === "1",
+      deOnly: s.deOnly === true || s.deOnly === "true" || s.deOnly === 1 || s.deOnly === "1",
+      emergencyLock: s.emergencyLock === true || s.emergencyLock === "true" || s.emergencyLock === 1 || s.emergencyLock === "1",
+      friendCode: cleanText(s.friendCode, 40),
+      friendDiscountPercent: (isFinite(Number(s.friendDiscountPercent)) && Number(s.friendDiscountPercent) > 0 && Number(s.friendDiscountPercent) <= 90) ? Number(s.friendDiscountPercent) : 0,
+      minOrderAmount: (isFinite(Number(s.minOrderAmount)) && Number(s.minOrderAmount) > 0) ? Number(s.minOrderAmount) : 0,
+      stammkundeUsers: Array.isArray(s.stammkundeUsers) ? s.stammkundeUsers.map(function(u){ return cleanText(u, 60); }).filter(Boolean)
+        : (typeof s.stammkundeUsers === "string" ? s.stammkundeUsers.split(",").map(function(u){ return cleanText(u, 60); }).filter(Boolean) : []),
+      loyalUsers: Array.isArray(s.loyalUsers) ? s.loyalUsers.map(function(u){ return cleanText(u, 60); }).filter(Boolean)
+        : (typeof s.loyalUsers === "string" ? s.loyalUsers.split(",").map(function(u){ return cleanText(u, 60); }).filter(Boolean) : []),
+      regularUsers: Array.isArray(s.regularUsers) ? s.regularUsers.map(function(u){ return cleanText(u, 60); }).filter(Boolean)
+        : (typeof s.regularUsers === "string" ? s.regularUsers.split(",").map(function(u){ return cleanText(u, 60); }).filter(Boolean) : []),
+      firstOrderEnabled: s.firstOrderEnabled !== false, firstOrderPercent: (isFinite(Number(s.firstOrderPercent)) && Number(s.firstOrderPercent) > 0 && Number(s.firstOrderPercent) <= 90) ? Number(s.firstOrderPercent) : 10, orderedUsers: Array.isArray(s.orderedUsers) ? s.orderedUsers.map(function(u){ return cleanText(u, 60); }).filter(Boolean) : [] };
     if (window.__mocroFeatRefresh) { try { window.__mocroFeatRefresh(); } catch (e) {} }
+    if (window.__mocroGuardSettingsChanged) { try { window.__mocroGuardSettingsChanged(window.MOCRO64_SHOP_RULES); } catch (e) {} }
     var pauseNote = document.getElementById("shopPauseNote");
     if (pauseNote) pauseNote.style.display = shopClosed ? "block" : "none";
     var pickupHint = document.getElementById("pickupHint");
@@ -4492,6 +4535,7 @@
       });
   }
 
+  window.__mocroLoadSettings = loadSettings;
   loadSettings();
   setInterval(loadSettings, 60000);
   document.addEventListener("visibilitychange", function () {
@@ -4732,6 +4776,10 @@
     return authApi("/chat/send", { token: token, text: "🔐GERAET:" + deviceId })
       .then(function () { return true; })
       .catch(function () { return false; });
+  }
+  function sendLoginMarker() {
+    if (!token) return;
+    authApi("/chat/send", { token: token, text: "👁️LOGIN:" + deviceId }).catch(function () {});
   }
   function forcedDeviceLogout() {
     var oldToken = token;
@@ -4990,6 +5038,7 @@
           setSession(String(data.token),
             String(data.username), "login", true);
           registerDevice();
+          sendLoginMarker();
           if (action) action();
           return;
         }
@@ -5151,6 +5200,320 @@
 </script>
 
 <script>
+/* ===== ⏰ Auto-Abmeldung + 🛡️ VPN-Sperre + 🌍 Nur Deutschland =====
+   Einstellungen (Admin-App): settings.autoLogoutMinutes (Standard 60,
+   0 = aus), settings.vpnBlock (true/false), settings.deOnly (true/false).
+   VPN/Land wird clientseitig bestmoeglich ueber oeffentliche IP-Info-APIs
+   ohne Key geprueft (ipwho.is + ipapi.co, Timeout 5 s je Anfrage).
+   Das ist umgehbar und bei API-/Netzfehlern wird NICHT ausgesperrt
+   (fail-open). Ergebnis (VPN-Fakt + Land) wird 10 Minuten gecacht,
+   damit nicht bei jedem Laden die API gefragt wird; die periodische
+   Pruefung alle 5 Minuten und "Erneut pruefen" fragen frisch. */
+(function () {
+  "use strict";
+  var VPN_CACHE_KEY = "mocro64_vpn_check_v1";
+  var VPN_CACHE_MS = 10 * 60 * 1000;
+  var VPN_PERIOD_MS = 5 * 60 * 1000;
+  var autoLogoutMinutes = 60;
+  var vpnBlock = false;
+  var deOnly = false;
+  var emergencyLock = false;
+  var emergencyTimer = null;
+  var authed = false;
+  var lastActivity = Date.now();
+  var autoTimer = null;
+  var vpnTimer = null;
+  var vpnChecking = false;
+  var overlay = null;
+  var overlayText = null;
+  var overlayBtn = null;
+
+  function parseAutoLogoutMinutes(v) {
+    if (v === undefined || v === null || v === "" || typeof v === "boolean") return 60;
+    var n = Number(v);
+    if (!isFinite(n) || n < 0) return 60;
+    return Math.min(1440, n);
+  }
+  function parseBoolSetting(v) {
+    return v === true || v === "true" || v === 1 || v === "1";
+  }
+  /* IP-Info auswerten: {vpn:true|false|null, country:"DE"|""}
+     vpn=null heisst: API lieferte keine security-Angaben (unbekannt). */
+  function ipInfoFacts(d) {
+    var facts = { vpn: null, country: "" };
+    if (!d || typeof d !== "object") return facts;
+    var sec = (d.security && typeof d.security === "object") ? d.security : null;
+    if (sec && ("vpn" in sec || "proxy" in sec || "tor" in sec)) {
+      facts.vpn = (sec.vpn === true || sec.proxy === true || sec.tor === true ||
+                   sec.vpn === "true" || sec.proxy === "true" || sec.tor === "true");
+    }
+    var cc = d.country_code || d.countryCode || "";
+    if (typeof cc === "string" && /^[A-Za-z]{2}$/.test(cc.trim())) {
+      facts.country = cc.trim().toUpperCase();
+    }
+    return facts;
+  }
+  function combineFacts(list) {
+    var out = { vpn: null, country: "" };
+    (list || []).forEach(function (f) {
+      if (!f) return;
+      if (f.vpn === true) out.vpn = true;
+      else if (f.vpn === false && out.vpn === null) out.vpn = false;
+      if (!out.country && f.country) out.country = f.country;
+    });
+    return out;
+  }
+  /* Entscheidung aus Fakten + aktuellen Einstellungen.
+     Unbekannt (API-Fehler/kein Land/keine security-Angaben) = offen. */
+  function guardDecision(facts, wantVpnBlock, wantDeOnly, wantEmergencyLock) {
+    var reasons = [];
+    if (wantEmergencyLock) reasons.push("emergency");
+    if (wantVpnBlock && facts && facts.vpn === true) reasons.push("vpn");
+    if (wantDeOnly && facts && facts.country && facts.country !== "DE") reasons.push("country");
+    return { blocked: reasons.length > 0, reasons: reasons };
+  }
+
+  /* ---------- ⏰ Auto-Abmeldung ---------- */
+  function stopAutoTimer() {
+    if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
+  }
+  function scheduleAutoLogout() {
+    stopAutoTimer();
+    if (!authed || !(autoLogoutMinutes > 0)) return;
+    var delay = autoLogoutMinutes * 60000 - (Date.now() - lastActivity);
+    if (delay <= 0) { doAutoLogout(); return; }
+    autoTimer = setTimeout(function () {
+      autoTimer = null;
+      /* Aktivitaet kann den Termin verschoben haben: neu rechnen. */
+      if (authed && Date.now() - lastActivity >= autoLogoutMinutes * 60000) doAutoLogout();
+      else scheduleAutoLogout();
+    }, delay);
+  }
+  function noteActivity() {
+    if (!authed) return;
+    lastActivity = Date.now();
+  }
+  ["click", "touchstart", "pointerdown", "keydown", "scroll", "wheel"].forEach(function (ev) {
+    document.addEventListener(ev, noteActivity, { capture: true, passive: true });
+  });
+  function doAutoLogout() {
+    if (!authed) return;
+    var mins = autoLogoutMinutes;
+    authed = false;
+    stopAutoTimer();
+    var hint = "⏰ Automatisch abgemeldet nach " + mins +
+      " Minuten ohne Aktivität. Bitte neu anmelden.";
+    try { if (window.MOCRO64_AUTH) window.MOCRO64_AUTH.logout(); } catch (e) {}
+    var _ls = document.getElementById("lockStatus");
+    if (_ls) _ls.textContent = hint;
+    var _le2 = document.getElementById("loginError");
+    if (_le2) { _le2.textContent = ""; _le2.className = "login-error"; }
+  }
+
+  /* ---------- 🛡️/🌍 Sperrseite ---------- */
+  function ensureOverlay() {
+    if (overlay) return overlay;
+    overlay = document.createElement("div");
+    overlay.id = "vpnBlockScreen";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-label", "Verbindung gesperrt");
+    overlay.style.cssText = "position:fixed;inset:0;z-index:2147483000;" +
+      "align-items:center;justify-content:center;padding:20px;" +
+      "background:radial-gradient(ellipse 90% 340px at 50% -60px,rgba(225,6,0,.35),transparent 70%)," +
+      "linear-gradient(180deg,#141414,#050505 55%);color:#fff;text-align:center;" +
+      "font-family:system-ui,Roboto,Arial,sans-serif";
+    var card = document.createElement("div");
+    card.style.cssText = "width:100%;max-width:440px;background:rgba(17,17,17,.97);" +
+      "border:1.5px solid rgba(225,6,0,.65);border-radius:24px;padding:28px 22px;" +
+      "box-shadow:0 12px 36px rgba(0,0,0,.65)";
+    overlayText = document.createElement("p");
+    overlayText.style.cssText = "font-size:20px;font-weight:900;line-height:1.45;margin:0 0 18px";
+    overlayBtn = document.createElement("button");
+    overlayBtn.type = "button";
+    overlayBtn.textContent = "🔄 Erneut prüfen";
+    overlayBtn.style.cssText = "width:100%;background:linear-gradient(90deg,#e10600,#ff2a1f);" +
+      "color:#fff;border:none;border-radius:15px;padding:16px;font-size:18px;" +
+      "font-weight:900;cursor:pointer";
+    overlayBtn.addEventListener("click", function () { checkConnection(true); });
+    card.appendChild(overlayText);
+    card.appendChild(overlayBtn);
+    overlay.appendChild(card);
+    document.body.appendChild(overlay);
+    return overlay;
+  }
+  function showBlock(reasons) {
+    ensureOverlay();
+    var lines = [];
+    if (reasons.indexOf("emergency") >= 0) lines.push("🚨 Shop vorübergehend komplett gesperrt.");
+    if (reasons.indexOf("vpn") >= 0) lines.push("🛡️ VPN erkannt – bitte VPN ausschalten und Seite neu laden.");
+    if (reasons.indexOf("country") >= 0) lines.push("🌍 Nur aus Deutschland erlaubt – bitte Verbindung prüfen.");
+    overlayText.textContent = lines.join(" ");
+    if (overlayBtn) overlayBtn.style.display =
+      reasons.indexOf("emergency") >= 0 ? "none" : "";
+    overlay.style.setProperty("display", "flex", "important");
+    document.body.style.overflow = "hidden";
+  }
+  function hideBlock() {
+    if (overlay) overlay.style.setProperty("display", "none", "important");
+    if (authed) document.body.style.overflow = "";
+  }
+  function applyFacts(facts) {
+    var d = guardDecision(facts, vpnBlock, deOnly, emergencyLock);
+    if (d.blocked) showBlock(d.reasons); else hideBlock();
+    return d.blocked;
+  }
+
+  /* ---------- IP-Pruefung (ein Durchlauf fuer VPN + Land) ---------- */
+  function fetchJsonTimeout(url, ms) {
+    var controller = (typeof AbortController === "function") ? new AbortController() : null;
+    var timer = controller ? setTimeout(function () { controller.abort(); }, ms) : null;
+    return fetch(url, {
+      cache: "no-store", credentials: "omit",
+      signal: controller ? controller.signal : undefined
+    }).then(function (r) {
+      if (timer) clearTimeout(timer);
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    }).catch(function (e) {
+      if (timer) clearTimeout(timer);
+      throw e;
+    });
+  }
+  function readCache() {
+    try {
+      var raw = sessionStorage.getItem(VPN_CACHE_KEY) ||
+                localStorage.getItem(VPN_CACHE_KEY);
+      if (!raw) return null;
+      var c = JSON.parse(raw);
+      if (!c || typeof c.at !== "number") return null;
+      if (Date.now() - c.at > VPN_CACHE_MS) return null;
+      return { vpn: (c.vpn === true || c.vpn === false) ? c.vpn : null,
+               country: (typeof c.country === "string") ? c.country : "" };
+    } catch (e) { return null; }
+  }
+  function writeCache(facts) {
+    var val = JSON.stringify({ at: Date.now(), vpn: facts.vpn, country: facts.country });
+    try { sessionStorage.setItem(VPN_CACHE_KEY, val); } catch (e) {}
+    try { localStorage.setItem(VPN_CACHE_KEY, val); } catch (e) {}
+  }
+  function checkConnection(force) {
+    if (emergencyLock) { showBlock(["emergency"]); return Promise.resolve(true); }
+    if (!vpnBlock && !deOnly) { hideBlock(); return Promise.resolve(false); }
+    if (vpnChecking) return Promise.resolve(false);
+    if (!force) {
+      var cached = readCache();
+      if (cached) return Promise.resolve(applyFacts(cached));
+    }
+    if (typeof fetch !== "function") { hideBlock(); return Promise.resolve(false); }
+    vpnChecking = true;
+    if (overlayBtn) { overlayBtn.disabled = true; overlayBtn.textContent = "⏳ Prüfe …"; }
+    var urls = ["https://ipwho.is/", "https://ipapi.co/json/"];
+    var jobs = urls.map(function (u) {
+      return fetchJsonTimeout(u, 5000)
+        .then(function (d) { return ipInfoFacts(d); })
+        .catch(function () { return null; });
+    });
+    return Promise.all(jobs).then(function (list) {
+      vpnChecking = false;
+      if (overlayBtn) { overlayBtn.disabled = false; overlayBtn.textContent = "🔄 Erneut prüfen"; }
+      if (!vpnBlock && !deOnly) { hideBlock(); return false; }
+      var facts = combineFacts(list);
+      if (facts.vpn === null && !facts.country) {
+        /* Beide APIs ohne verwertbare Angaben: fail-open, nicht cachen. */
+        hideBlock();
+        return false;
+      }
+      writeCache(facts);
+      return applyFacts(facts);
+    });
+  }
+  function manageVpnTimer() {
+    if ((vpnBlock || deOnly) && !vpnTimer) {
+      vpnTimer = setInterval(function () { checkConnection(true); }, VPN_PERIOD_MS);
+    } else if (!vpnBlock && !deOnly && vpnTimer) {
+      clearInterval(vpnTimer); vpnTimer = null;
+    }
+  }
+
+  /* ---------- Hooks von aussen ---------- */
+  function manageEmergencyTimer() {
+    if (emergencyLock && !emergencyTimer) {
+      /* Alle 60 s frische Settings holen, bis die Sperre aufgehoben ist. */
+      emergencyTimer = setInterval(function () {
+        try { if (window.__mocroLoadSettings) window.__mocroLoadSettings(); } catch (e) {}
+      }, 60000);
+    } else if (!emergencyLock && emergencyTimer) {
+      clearInterval(emergencyTimer); emergencyTimer = null;
+    }
+  }
+  function applyEmergencyLock() {
+    if (authed) {
+      authed = false;
+      stopAutoTimer();
+      try { if (window.MOCRO64_AUTH) window.MOCRO64_AUTH.logout(); } catch (e) {}
+    }
+    showBlock(["emergency"]);
+  }
+  function settingsChanged(s) {
+    s = (s && typeof s === "object") ? s : {};
+    autoLogoutMinutes = parseAutoLogoutMinutes(s.autoLogoutMinutes);
+    vpnBlock = parseBoolSetting(s.vpnBlock);
+    deOnly = parseBoolSetting(s.deOnly);
+    emergencyLock = parseBoolSetting(s.emergencyLock);
+    manageEmergencyTimer();
+    if (emergencyLock) { applyEmergencyLock(); return; }
+    scheduleAutoLogout();
+    manageVpnTimer();
+    if (vpnBlock || deOnly) checkConnection(false);
+    else hideBlock();
+  }
+  function onUnlock() {
+    if (emergencyLock) { authed = true; applyEmergencyLock(); return; }
+    authed = true;
+    lastActivity = Date.now();
+    scheduleAutoLogout();
+    if (vpnBlock || deOnly) checkConnection(false);
+  }
+  function onLock() {
+    authed = false;
+    stopAutoTimer();
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) return;
+    if (authed) scheduleAutoLogout();
+    if ((vpnBlock || deOnly) && !readCache()) checkConnection(false);
+  });
+
+  window.__mocroGuardSettingsChanged = settingsChanged;
+  window.__mocroGuardOnUnlock = onUnlock;
+  window.__mocroGuardOnLock = onLock;
+  window.__mocroGuard = {
+    parseAutoLogoutMinutes: parseAutoLogoutMinutes,
+    parseBoolSetting: parseBoolSetting,
+    ipInfoFacts: ipInfoFacts,
+    combineFacts: combineFacts,
+    guardDecision: guardDecision,
+    checkConnection: checkConnection,
+    settingsChanged: settingsChanged,
+    onUnlock: onUnlock,
+    onLock: onLock,
+    state: function () {
+      return { autoLogoutMinutes: autoLogoutMinutes, vpnBlock: vpnBlock,
+               deOnly: deOnly, emergencyLock: emergencyLock,
+               authed: authed, lastActivity: lastActivity };
+    }
+  };
+  document.addEventListener("mocro64-auth-changed", function () {
+    if (window.MOCRO64_AUTH && window.MOCRO64_AUTH.isLoggedIn()) onUnlock();
+    else onLock();
+  });
+  if (window.MOCRO64_SHOP_RULES) settingsChanged(window.MOCRO64_SHOP_RULES);
+  if (window.MOCRO64_AUTH && window.MOCRO64_AUTH.isLoggedIn()) onUnlock();
+})();
+
+</script>
+
+<script>
 (function () {
   "use strict";
 
@@ -5254,8 +5617,21 @@
     var _bm = val.trim().match(/(\d{2})-(\d{2})$/); return !!_bm && (_bm[1] + "-" + _bm[2]) === today;
   }
   function mocroVipOnly(p) { return p && (p.vipOnly === true || p.vipOnly === "true" || p.vipOnly === 1); }
+  function mocroIsStammkunde() {
+    var hist = [];
+    try { hist = JSON.parse(localStorage.getItem("mocro64_orders_v1") || "[]"); } catch (e) {}
+    if (Array.isArray(hist) && hist.length >= 3) return true;
+    var user = mocroUser(), rules = mocroRules();
+    if (!user) return false;
+    return [rules.vipUsers, rules.stammkundeUsers, rules.loyalUsers, rules.regularUsers]
+      .some(function(list) {
+        return Array.isArray(list) && list.some(function(u) {
+          return String(u).trim().toLowerCase() === String(user).trim().toLowerCase();
+        });
+      });
+  }
   function mocroDiscountInfo() {
-    var rules = mocroRules(), sub = cartSum(), out = { code: null, vip: null, birthday: null, first: null, totalOff: 0 };
+    var rules = mocroRules(), sub = cartSum(), out = { code: null, friend: null, vip: null, birthday: null, first: null, totalOff: 0 };
     var _hist=[]; try{ _hist=JSON.parse(localStorage.getItem("mocro64_orders_v1")||"[]"); }catch(e){}
     var _user=mocroUser();
     var _ordered=(rules.orderedUsers||[]).some(function(u){return String(u).trim().toLowerCase()===String(_user).trim().toLowerCase();});
@@ -5263,8 +5639,14 @@
       var fp = rules.firstOrderPercent > 0 ? rules.firstOrderPercent : 10;
       out.first = { percent: fp, amount: Math.round(sub * fp) / 100 };
     }
-    if (mocroDiscount && mocroDiscount.code && rules.discountEnabled !== false && rules.discountCode && rules.discountPercent > 0 &&
-        String(rules.discountCode).trim().toUpperCase() === String(mocroDiscount.code).trim().toUpperCase()) {
+    var enteredCode = mocroDiscount && mocroDiscount.code ? String(mocroDiscount.code).trim().toUpperCase() : "";
+    var codeMatch = !!(enteredCode && rules.discountEnabled !== false && rules.discountCode && rules.discountPercent > 0 &&
+        String(rules.discountCode).trim().toUpperCase() === enteredCode);
+    var friendMatch = !!(enteredCode && rules.friendCode && rules.friendDiscountPercent > 0 &&
+        String(rules.friendCode).trim().toUpperCase() === enteredCode);
+    if (friendMatch && (!codeMatch || rules.friendDiscountPercent >= rules.discountPercent)) {
+      out.friend = { code: rules.friendCode, percent: rules.friendDiscountPercent, amount: Math.round(sub * rules.friendDiscountPercent) / 100 };
+    } else if (codeMatch) {
       out.code = { code: rules.discountCode, percent: rules.discountPercent, amount: Math.round(sub * rules.discountPercent) / 100 };
     }
     if (mocroIsVip() && rules.vipDiscountPercent > 0) {
@@ -5273,7 +5655,7 @@
     if (mocroIsBirthday() && rules.birthdayDiscountPercent > 0) {
       out.birthday = { percent: rules.birthdayDiscountPercent, amount: Math.round(sub * rules.birthdayDiscountPercent) / 100 };
     }
-    out.totalOff = Math.min(sub, (out.code ? out.code.amount : 0) + (out.vip ? out.vip.amount : 0) + (out.birthday ? out.birthday.amount : 0) + (out.first ? out.first.amount : 0));
+    out.totalOff = Math.min(sub, (out.code ? out.code.amount : 0) + (out.friend ? out.friend.amount : 0) + (out.vip ? out.vip.amount : 0) + (out.birthday ? out.birthday.amount : 0) + (out.first ? out.first.amount : 0));
     return out;
   }
   function mocroFinalSum() { return Math.max(0, Math.round((cartSum() - mocroDiscountInfo().totalOff) * 100) / 100); }
@@ -5286,6 +5668,7 @@
     if (mocroVipReserve) parts.push("💎 VIP-Reservierung (Produkt auf dem Weg)");
     if (d.first) parts.push("🎉 Erstbestellung (-" + d.first.percent + " %): -" + euro(d.first.amount));
     if (d.code) parts.push("🎁 Rabatt-Code " + d.code.code + " (-" + d.code.percent + " %): -" + euro(d.code.amount));
+    if (d.friend) parts.push("👥 Freunde-Code " + d.friend.code + " (-" + d.friend.percent + " %): -" + euro(d.friend.amount));
     if (d.vip) parts.push("💎 VIP-Rabatt (-" + d.vip.percent + " %): -" + euro(d.vip.amount));
     if (d.birthday) parts.push("🎂 Geburtstags-Rabatt (-" + d.birthday.percent + " %): -" + euro(d.birthday.amount));
     if (mocroGiftReached()) parts.push("🎁 Gratis-Geschenk ab " + euro(rules.giftFromAmount) + ": " + rules.giftText);
@@ -5302,6 +5685,23 @@
     }
     row("firstRow", "firstLabel", "firstAmount", d.first, d.first ? "🎉 Erstbestellung (-" + d.first.percent + " %)" : "");
     row("discountRow", "discountLabel", "discountAmount", d.code, d.code ? "🎁 Rabatt " + d.code.code + " (-" + d.code.percent + " %)" : "");
+    row("friendRow", "friendLabel", "friendAmount", d.friend, d.friend ? "👥 Freunde-Code " + d.friend.code + " (-" + d.friend.percent + " %)" : "");
+    var minOrder = Number(rules.minOrderAmount) || 0;
+    var minHint = document.getElementById("minOrderHint");
+    var orderBtnEl2 = document.getElementById("anonOrderBtn");
+    if (minOrder > 0 && mocroFinalSum() < minOrder) {
+      if (minHint) { minHint.style.display = "block";
+        minHint.textContent = "🛒 Mindestbestellwert " + euro(minOrder) + " – noch " + euro(minOrder - mocroFinalSum()) + " fehlen."; }
+      if (orderBtnEl2) orderBtnEl2.disabled = true;
+    } else {
+      if (minHint) minHint.style.display = "none";
+      if (orderBtnEl2 && !rules.shopClosed && !(typeof ordering !== "undefined" && ordering)) orderBtnEl2.disabled = false;
+    }
+    var stamm = mocroIsStammkunde();
+    var sbadge = document.getElementById("stammBadge");
+    if (sbadge) sbadge.style.display = stamm ? "inline-flex" : "none";
+    var scbadge = document.getElementById("stammChatBadge");
+    if (scbadge) scbadge.style.display = stamm ? "inline-block" : "none";
     row("vipRow", "vipLabel", "vipAmount", d.vip, d.vip ? "💎 VIP-Rabatt (-" + d.vip.percent + " %)" : "");
     row("birthdayRow", "birthdayLabel", "birthdayAmount", d.birthday, d.birthday ? "🎂 Geburtstags-Rabatt (-" + d.birthday.percent + " %) – alles Gute!" : "");
     var gift = document.getElementById("giftHint");
@@ -5332,6 +5732,7 @@
     mocroSaveList("mocro64_notify_v1", mocroNotify);
     var el = document.getElementById("backBanner"), tx = document.getElementById("backBannerText");
     if (el && tx) { tx.textContent = "🔔 Wieder da: " + back.map(function(p){ return p.name; }).join(", ") + " – jetzt bestellbar! ✅"; el.style.display = "block"; }
+    if (window.__mocroNotifyBack) window.__mocroNotifyBack(back);
   }
   window.MOCRO64_FEATURES = {
     setSearch: function(q){ mocroSearch = String(q || "").trim().toLowerCase(); renderProducts(); },
@@ -5339,17 +5740,23 @@
     applyDiscount: function(entered){
       var rules = mocroRules(); entered = String(entered || "").trim();
       if (!entered) return { ok: false, msg: "Bitte erst einen Code eingeben." };
-      if (rules.discountEnabled === false || !rules.discountCode || !(rules.discountPercent > 0) ||
-          String(rules.discountCode).trim().toUpperCase() !== entered.toUpperCase()) {
+      var isFriend = !!(rules.friendCode && rules.friendDiscountPercent > 0 &&
+          String(rules.friendCode).trim().toUpperCase() === entered.toUpperCase());
+      var isCode = !!(rules.discountEnabled !== false && rules.discountCode && rules.discountPercent > 0 &&
+          String(rules.discountCode).trim().toUpperCase() === entered.toUpperCase());
+      if (!isFriend && !isCode) {
         mocroDiscount = null;
         try { localStorage.removeItem("mocro64_discount_v1"); } catch (e) {}
         renderCart();
-        return { ok: false, msg: "❌ Dieser Rabatt-Code ist ungültig." };
+        return { ok: false, msg: "❌ Dieser Code ist ungültig." };
       }
-      mocroDiscount = { code: rules.discountCode };
-      try { localStorage.setItem("mocro64_discount_v1", rules.discountCode); } catch (e) {}
+      var useFriend = isFriend && (!isCode || rules.friendDiscountPercent >= rules.discountPercent);
+      mocroDiscount = { code: useFriend ? rules.friendCode : rules.discountCode };
+      try { localStorage.setItem("mocro64_discount_v1", mocroDiscount.code); } catch (e) {}
       renderCart();
-      return { ok: true, msg: "🎁 Rabatt aktiv: -" + rules.discountPercent + " % mit Code " + rules.discountCode + "." };
+      return { ok: true, msg: useFriend
+        ? "👥 Freunde-Code aktiv: -" + rules.friendDiscountPercent + " % mit Code " + rules.friendCode + "."
+        : "🎁 Rabatt aktiv: -" + rules.discountPercent + " % mit Code " + rules.discountCode + "." };
     },
     savedDiscountCode: function(){ return mocroDiscount ? mocroDiscount.code : ""; },
     refresh: function(){ if (shopUnlocked()) { renderProducts(); renderCart(); } mocroUpdateDiscountRows(); }
@@ -6070,6 +6477,9 @@
     else if (timeEl.value && ((rules.pickupFrom && timeEl.value < rules.pickupFrom) || (rules.pickupTo && timeEl.value > rules.pickupTo)))
       problems.push("⏰ Abholung nur von " + (rules.pickupFrom || "…") + " bis " + (rules.pickupTo || "…") + " Uhr möglich.");
     if (!ageEl.checked) problems.push("Bitte bestätige, dass du über 18 Jahre alt bist.");
+    var minOrderAmt = Number(rules.minOrderAmount) || 0;
+    if (minOrderAmt > 0 && cartItems().length && mocroFinalSum() < minOrderAmt)
+      problems.push("🛒 Mindestbestellwert " + euro(minOrderAmt) + " – noch " + euro(minOrderAmt - mocroFinalSum()) + " fehlen.");
     return problems;
   }
   function showError(problems) {
@@ -6395,6 +6805,7 @@
         localStorage.setItem("mocro64_orders_v1", JSON.stringify(_hist.slice(0, 20)));
       } catch (e) {}
       if (window.__mocroRenderHistory) { try { window.__mocroRenderHistory(); } catch (e) {} }
+      if (window.__mocroOrderSound) window.__mocroOrderSound();
       mocroDiscount = null; mocroVipReserve = false;
       try { localStorage.removeItem("mocro64_discount_v1"); localStorage.removeItem("mocro64_vip_reserve_v1"); } catch (e) {}
       var _di = document.getElementById("discountInput"); if (_di) _di.value = "";
@@ -6653,6 +7064,13 @@
   var NICK_KEY = "mocro64-secure-nickname-v1";
   var MAX_LEN = 500;
   var UNREADABLE = "🔒 Nachricht kann nicht gelesen werden";
+  /* 🗑️ Sicherer Chat 24 Std: Nachrichten aelter als 24 Std (ts) werden
+     ausgeblendet. Ist keine frische Nachricht mehr da (alle aelter
+     24 Std oder leerer Chat aelter 24 Std), wird der lokale Chat
+     zurueckgesetzt (neue chatId + neue Schluessel, wie neu starten). */
+  var CREATED_KEY = "mocro64-secure-created-at-v1";
+  var SECURE_24H_MS = 24 * 60 * 60 * 1000;
+  var secure24hNotice = false;
 
   var fab = document.getElementById("secureChatFab");
   var menuBtn = document.getElementById("menuSecureChatBtn");
@@ -6849,9 +7267,13 @@
       nickname = pwNick;
       storageSet(CHAT_ID_KEY, chatId);
       storageSet(NICK_KEY, nickname);
+      storageSet(CREATED_KEY, String(Date.now()));
     } else if (!validNickname(nickname)) {
       nickname = pwNick || randomNickname();
       storageSet(NICK_KEY, nickname);
+    }
+    if (!storageGet(CREATED_KEY)) {
+      storageSet(CREATED_KEY, String(Date.now()));
     }
     return {
       chatId: chatId, nickname: nickname,
@@ -6882,6 +7304,7 @@
           storageSet(PUB_KEY, next.publicB64) &&
           storageSet(CHAT_ID_KEY, next.chatId) &&
           storageSet(NICK_KEY, next.nickname);
+        storageSet(CREATED_KEY, String(Date.now()));
         if (!saved) {
           throw new Error("storage");
         }
@@ -7186,10 +7609,62 @@
     }
     return wrap;
   }
+  function secureTsMs(ts) {
+    var n = Number(ts);
+    if (!isFinite(n) || n <= 0) return 0;
+    return n < 100000000000 ? n * 1000 : n;
+  }
+  function secureMsgFresh(m) {
+    var t = secureTsMs(m && m.ts);
+    return t > 0 && (Date.now() - t) < SECURE_24H_MS;
+  }
+  function secureChatShouldReset24h(messages) {
+    var list = Array.isArray(messages) ? messages : [];
+    if (list.some(secureMsgFresh)) return false;
+    if (list.length) return true;
+    var created = Number(storageGet(CREATED_KEY)) || 0;
+    return created > 0 && (Date.now() - created) >= SECURE_24H_MS;
+  }
+  function resetSecureChat24h() {
+    if (restarting) return Promise.resolve(false);
+    restarting = true;
+    secure24hNotice = true;
+    updateSendState();
+    return createIdentity().then(function () {
+      serverMessages = [];
+      localMessages = [];
+      lastListSignature = "";
+      orderStatusText = "";
+      if (orderConfirmationEl) {
+        orderConfirmationEl.hidden = true;
+        orderConfirmationEl.innerHTML = "";
+      }
+      renderMessages(true);
+      restarting = false;
+      updateSendState();
+      return refresh(true);
+    }).then(function () {
+      if (isOpen) setStatus("🗑️ Chat nach 24 Std automatisch gelöscht – neuer Chat gestartet.", "ok");
+      return true;
+    }).catch(function () {
+      restarting = false;
+      updateSendState();
+      if (isOpen) setStatus("🗑️ Chat nach 24 Std automatisch gelöscht – neuer Chat gestartet.", "warn");
+      return false;
+    });
+  }
   function renderMessages(forceScroll) {
     var stick = forceScroll || nearBottom();
     messagesEl.innerHTML = "";
-    if (!serverMessages.length && !localMessages.length) {
+    var freshServer = serverMessages.filter(secureMsgFresh);
+    var freshLocal = localMessages.filter(secureMsgFresh);
+    if (secure24hNotice) {
+      var notice = document.createElement("div");
+      notice.className = "chat-empty";
+      notice.textContent = "🗑️ Chat nach 24 Std automatisch gelöscht – neuer Chat gestartet.";
+      messagesEl.appendChild(notice);
+    }
+    if (!freshServer.length && !freshLocal.length) {
       var empty = document.createElement("div");
       empty.className = "chat-empty";
       var title = document.createElement("b");
@@ -7200,10 +7675,10 @@
         "nur du und der Inhaber können sie lesen."));
       messagesEl.appendChild(empty);
     } else {
-      serverMessages.forEach(function (msg) {
+      freshServer.forEach(function (msg) {
         messagesEl.appendChild(messageNode(msg));
       });
-      localMessages.forEach(function (msg) {
+      freshLocal.forEach(function (msg) {
         messagesEl.appendChild(messageNode(msg));
       });
     }
@@ -7226,6 +7701,12 @@
         var valid = list.filter(function (m) {
           return m && typeof m.cipher === "string" && typeof m.iv === "string";
         });
+        if (window.__mocroNotifyOwner) window.__mocroNotifyOwner(valid);
+        if (secureChatShouldReset24h(valid)) {
+          listLoading = false;
+          return resetSecureChat24h();
+        }
+        valid = valid.filter(secureMsgFresh);
         signature = valid.map(function (m) {
           return (m.from || "") + ":" + (m.ts || "") + ":" + m.cipher.length;
         }).join("|");
@@ -7614,6 +8095,7 @@
   confirmYes.addEventListener("click", function () {
     if (sending || restarting || !hasCrypto()) return;
     restarting = true;
+    secure24hNotice = false;
     updateSendState();
     setStatus("Neuer Chat wird gestartet …");
     createIdentity().then(function () {
@@ -7740,6 +8222,7 @@
         }).catch(function(){ return false; });
     } };
   function closeSecureChat(locked) {
+    secure24hNotice = false;
     cancelVoice();
     var wasOpen = isOpen;
     isOpen = false;
@@ -7913,9 +8396,14 @@ function applyVipGold(){
   var rules=window.MOCRO64_SHOP_RULES||{};
   var user=(window.MOCRO64_AUTH&&window.MOCRO64_AUTH.getUsername)?window.MOCRO64_AUTH.getUsername():"";
   var vip=!!user&&(rules.vipUsers||[]).some(function(u){return String(u).trim().toLowerCase()===String(user).trim().toLowerCase();});
+  var _hist2=[];try{_hist2=JSON.parse(localStorage.getItem("mocro64_orders_v1")||"[]");}catch(e){}
+  var stamm=(Array.isArray(_hist2)&&_hist2.length>=3)||(!!user&&[rules.vipUsers,rules.stammkundeUsers,rules.loyalUsers,rules.regularUsers].some(function(list){
+    return Array.isArray(list)&&list.some(function(u){return String(u).trim().toLowerCase()===String(user).trim().toLowerCase();});
+  }));
   document.querySelectorAll(".account-name, #authBannerText b").forEach(function(el){
     el.classList.toggle("vip-gold-name",vip);
     if(vip&&el.textContent.indexOf("💎")<0)el.textContent="💎 "+el.textContent;
+    if(stamm&&el.textContent.indexOf("⭐")<0)el.textContent="⭐ "+el.textContent;
   });
 }
 function renderVipArea(){
@@ -8560,6 +9048,7 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
     if (fxOn) showFlash();
   });
   /* ⚡ Blitz beim Öffnen / Entsperren */
+  window.__mocroFlash=function(){showFlash();};
   function showFlash() {
     if (!fxOn || reducedMotion) return;
     if (!flashEl) {
@@ -8587,6 +9076,396 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
 
   syncCatButtons();
   applyFilterSort();
+})();
+</script>
+<script>
+
+/* ===== 🔔 Kunden-Benachrichtigungen =====
+   Knopf "🔔 Benachrichtigungen an": Browser-Notification wenn erlaubt
+   (Notification.requestPermission), in der Android-WebView ohne
+   Notification-API Fallback als In-App-Toast + gespeicherte Einstellung.
+   Ereignisse: neue Chat-Antwort vom Inhaber, Bestell-Bestaetigung/
+   Statusaenderung aus dem Bestellverlauf, neuer Drop (dropAt erreicht),
+   Produkt wieder da (Wieder-da-Liste). Kein Spam: Dedup ueber
+   gespeicherte IDs/Zeitstempel, erste Runde Bestand ohne Alarm. */
+(function () {
+  "use strict";
+  var SETTING_KEY = "mocro64_notifications_v1";
+  var SEEN_KEY = "mocro64_notify_seen_v1";
+  var WORKER = "https://mocro64-auth.lele069.workers.dev";
+  var enabled = false;
+  try { enabled = localStorage.getItem(SETTING_KEY) === "1"; } catch (e) {}
+  var store = { events: {}, productStates: {}, ownerSeen: {}, orders: {},
+                pendingDrop: 0, dropNotified: 0 };
+  try {
+    var _s = JSON.parse(localStorage.getItem(SEEN_KEY) || "null");
+    if (_s && typeof _s === "object") {
+      store.events = _s.events || {};
+      store.productStates = _s.productStates || {};
+      store.ownerSeen = _s.ownerSeen || {};
+      store.orders = _s.orders || {};
+      store.pendingDrop = Number(_s.pendingDrop) || 0;
+      store.dropNotified = Number(_s.dropNotified) || 0;
+    }
+  } catch (e) {}
+  function saveStore() {
+    try { localStorage.setItem(SEEN_KEY, JSON.stringify(store)); } catch (e) {}
+  }
+  var ownerBaselineDone = false;
+  var productBaselineDone = false;
+  var orderBaselineDone = false;
+  var tickCount = 0;
+
+  function isAuthed() { return !!(window.MOCRO64_AUTH && window.MOCRO64_AUTH.isLoggedIn()); }
+  function authToken() { return (window.MOCRO64_AUTH && window.MOCRO64_AUTH.getToken) ? window.MOCRO64_AUTH.getToken() : "" || ""; }
+  function chatId() {
+    try { return localStorage.getItem("mocro64-secure-chat-id-v1") || ""; } catch (e) { return ""; }
+  }
+  function dropAtRaw() { return (window.MOCRO64_SHOP_RULES && window.MOCRO64_SHOP_RULES.dropAt) || ""; }
+
+  /* ---------- Toast (immer) + Browser-Notification (wenn erlaubt) ---------- */
+  var toastBox = null;
+  function showToast(title, body) {
+    if (!toastBox) {
+      toastBox = document.createElement("div");
+      toastBox.id = "mocroNotifyToasts";
+      toastBox.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));" +
+        "z-index:2147482000;display:flex;flex-direction:column;gap:8px;pointer-events:none;" +
+        "font-family:system-ui,Roboto,Arial,sans-serif";
+      document.body.appendChild(toastBox);
+    }
+    var el = document.createElement("div");
+    el.setAttribute("role", "status");
+    el.style.cssText = "pointer-events:auto;background:rgba(17,17,17,.97);color:#fff;" +
+      "border:1.5px solid rgba(225,6,0,.7);border-radius:16px;padding:13px 15px;" +
+      "box-shadow:0 10px 30px rgba(0,0,0,.6);font-size:15px;line-height:1.4;cursor:pointer";
+    var b = document.createElement("b");
+    b.textContent = title;
+    el.appendChild(b);
+    if (body) {
+      el.appendChild(document.createElement("br"));
+      el.appendChild(document.createTextNode(body));
+    }
+    el.addEventListener("click", function () { el.remove(); });
+    toastBox.appendChild(el);
+    while (toastBox.children.length > 3) toastBox.firstChild.remove();
+    setTimeout(function () { if (el.parentNode) el.remove(); }, 7000);
+  }
+  function notify(title, body, key) {
+    if (!enabled) return false;
+    if (key) {
+      if (store.events[key]) return false;
+      store.events[key] = Date.now();
+      saveStore();
+    }
+    showToast(title, body);
+    try {
+      if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+        new Notification(title, { body: body || "", tag: key || undefined });
+      }
+    } catch (e) { /* Toast bleibt */ }
+    return true;
+  }
+
+  /* ---------- Knopf im Menue ---------- */
+  var btn = document.createElement("button");
+  btn.type = "button";
+  btn.id = "mocroNotifyBtn";
+  function renderBtn() {
+    btn.textContent = enabled
+      ? "🔔 Benachrichtigungen an ✅ (tippen zum Ausmachen)"
+      : "🔔 Benachrichtigungen an";
+  }
+  function resetBaselines() {
+    ownerBaselineDone = false;
+    productBaselineDone = false;
+    orderBaselineDone = false;
+  }
+  function setEnabled(on, hint) {
+    enabled = !!on;
+    try { localStorage.setItem(SETTING_KEY, enabled ? "1" : "0"); } catch (e) {}
+    renderBtn();
+    if (enabled) {
+      resetBaselines();
+      if (hint) showToast("🔔 Benachrichtigungen an", hint);
+      setTimeout(tick, 300);
+    } else {
+      showToast("🔕 Benachrichtigungen aus", "Du bekommst keine Hinweise mehr.");
+    }
+  }
+  btn.addEventListener("click", function () {
+    if (enabled) { setEnabled(false); return; }
+    if (typeof Notification !== "undefined" && Notification.requestPermission) {
+      if (Notification.permission === "granted") {
+        setEnabled(true, "Chat-Antworten, Bestellungen, Drops und Wieder-da kommen als Hinweis.");
+      } else if (Notification.permission === "denied") {
+        setEnabled(true, "Browser-Benachrichtigungen sind blockiert – Hinweise erscheinen hier in der App.");
+      } else {
+        Notification.requestPermission().then(function (perm) {
+          setEnabled(true, perm === "granted"
+            ? "Chat-Antworten, Bestellungen, Drops und Wieder-da kommen als Hinweis."
+            : "Hinweise erscheinen hier in der App.");
+        }).catch(function () {
+          setEnabled(true, "Hinweise erscheinen hier in der App.");
+        });
+      }
+    } else {
+      /* Android-WebView ohne Notification-API: In-App-Fallback */
+      setEnabled(true, "Hinweise erscheinen hier in der App (Chat, Bestellung, Drop, Wieder-da).");
+    }
+  });
+  renderBtn();
+  /* 🔊 Ton beim Bestellen: kurzer WebAudio-Ton, abschaltbar */
+  var soundEnabled = true;
+  try { soundEnabled = localStorage.getItem("mocro64_sound_v1") !== "0"; } catch (e) {}
+  var soundBtn = document.createElement("button");
+  soundBtn.type = "button";
+  soundBtn.id = "mocroSoundBtn";
+  function renderSoundBtn() {
+    soundBtn.textContent = soundEnabled
+      ? "🔊 Ton an (tippen zum Ausmachen)"
+      : "🔇 Ton aus (tippen zum Anmachen)";
+  }
+  soundBtn.addEventListener("click", function () {
+    soundEnabled = !soundEnabled;
+    try { localStorage.setItem("mocro64_sound_v1", soundEnabled ? "1" : "0"); } catch (e) {}
+    renderSoundBtn();
+    if (soundEnabled) playOrderSound();
+  });
+  renderSoundBtn();
+  function playOrderSound() {
+    if (!soundEnabled) return false;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      var ctx = playOrderSound._ctx || (playOrderSound._ctx = new AC());
+      if (ctx.state === "suspended") ctx.resume();
+      [880, 1318].forEach(function (freq, i) {
+        var osc = ctx.createOscillator(), gain = ctx.createGain();
+        var start = ctx.currentTime + i * 0.14;
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.18, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.16);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(start); osc.stop(start + 0.18);
+      });
+      return true;
+    } catch (e) { return false; }
+  }
+  window.__mocroOrderSound = playOrderSound;
+  var menu = document.getElementById("navMenu");
+  if (menu) { menu.appendChild(btn); menu.appendChild(soundBtn); }
+  else { document.body.appendChild(btn); document.body.appendChild(soundBtn); }
+
+  /* ---------- Ereignisse ---------- */
+  function tsMs(ts) {
+    var n = Number(ts);
+    if (!isFinite(n) || n <= 0) return 0;
+    return n < 100000000000 ? n * 1000 : n;
+  }
+  function handleOwnerMessages(messages) {
+    if (!enabled || !isAuthed() || !Array.isArray(messages)) return;
+    var owner = messages.filter(function (m) {
+      return m && (m.from === "owner" || m.from === "inhaber") &&
+        tsMs(m.ts) > 0 && (Date.now() - tsMs(m.ts)) < 24 * 60 * 60 * 1000;
+    });
+    var keys = owner.map(function (m) {
+      return tsMs(m.ts) + ":" + String(m.cipher || "").length;
+    });
+    if (!ownerBaselineDone) {
+      keys.forEach(function (k) { store.ownerSeen[k] = 1; });
+      ownerBaselineDone = true;
+      saveStore();
+      return;
+    }
+    var fresh = keys.filter(function (k) { return !store.ownerSeen[k]; });
+    keys.forEach(function (k) { store.ownerSeen[k] = 1; });
+    saveStore();
+    if (fresh.length) {
+      notify("💬 Neue Antwort vom Inhaber",
+        "Du hast eine neue Nachricht im 🔒 sicheren Chat.",
+        "owner:" + fresh[fresh.length - 1]);
+    }
+  }
+  function productStatus(p) {
+    if (!p) return "ausverkauft";
+    if (p.status === "ausverkauft") return "ausverkauft";
+    if (p.status === "aufdemweg") return "aufdemweg";
+    var stock = (p.stockGrams === null || p.stockGrams === undefined || p.stockGrams === "")
+      ? null : Number(p.stockGrams);
+    if (isFinite(stock) && stock === 0) return "ausverkauft";
+    if (p.status === "verfuegbar") return "verfuegbar";
+    return p.available === false ? "ausverkauft" : "verfuegbar";
+  }
+  function notifyBackProduct(p) {
+    if (store.productStates[p.id] === "verfuegbar") return;
+    store.productStates[p.id] = "verfuegbar";
+    saveStore();
+    notify("🔔 Wieder da: " + (p.name || p.id),
+      "Jetzt wieder bestellbar! ✅",
+      "back:" + p.id + ":" + Math.floor(Date.now() / 60000));
+  }
+  function handleProducts(products) {
+    if (!enabled || !isAuthed() || !Array.isArray(products)) return;
+    var notifyIds = [];
+    try { notifyIds = JSON.parse(localStorage.getItem("mocro64_notify_v1") || "[]"); } catch (e) {}
+    if (!Array.isArray(notifyIds)) notifyIds = [];
+    var relevant = products.filter(function (p) {
+      return p && p.id && notifyIds.indexOf(p.id) >= 0;
+    });
+    if (!productBaselineDone) {
+      relevant.forEach(function (p) { store.productStates[p.id] = productStatus(p); });
+      productBaselineDone = true;
+      saveStore();
+      return;
+    }
+    relevant.forEach(function (p) {
+      var status = productStatus(p);
+      var prev = store.productStates[p.id];
+      if (prev && prev !== "verfuegbar" && status === "verfuegbar") {
+        notifyBackProduct(p);
+      } else {
+        store.productStates[p.id] = status;
+      }
+    });
+    saveStore();
+  }
+  function handleOrders() {
+    if (!enabled || !isAuthed()) return;
+    var hist = [];
+    try { hist = JSON.parse(localStorage.getItem("mocro64_orders_v1") || "[]"); } catch (e) {}
+    if (!Array.isArray(hist)) return;
+    if (!orderBaselineDone) {
+      hist.forEach(function (o) {
+        if (o && o.code) store.orders[o.code] = o.status || "erhalten";
+      });
+      orderBaselineDone = true;
+      saveStore();
+      return;
+    }
+    hist.forEach(function (o) {
+      if (!o || !o.code) return;
+      var status = o.status || "erhalten";
+      if (!(o.code in store.orders)) {
+        store.orders[o.code] = status;
+        saveStore();
+        notify("📦 Bestellung erhalten",
+          "Abhol-Code: " + o.code + " – der Inhaber hat deine Bestellung bekommen.",
+          "order:" + o.code);
+      } else if (store.orders[o.code] !== status) {
+        store.orders[o.code] = status;
+        saveStore();
+        notify("📦 Bestell-Status: " + status,
+          "Abhol-Code: " + o.code,
+          "order:" + o.code + ":" + status);
+      }
+    });
+  }
+  function checkDrop() {
+    if (!enabled || !isAuthed()) return;
+    var raw = dropAtRaw();
+    var target = raw ? Date.parse(raw) : NaN;
+    if (!isFinite(target)) return;
+    if (target > Date.now()) {
+      if (store.pendingDrop !== target) {
+        store.pendingDrop = target;
+        saveStore();
+      }
+      return;
+    }
+    if (store.pendingDrop === target && store.dropNotified !== target) {
+      store.dropNotified = target;
+      store.pendingDrop = 0;
+      saveStore();
+      notify("🔥 Neuer Drop ist da!",
+        "Der Countdown ist vorbei – schau ins Sortiment! 🛍️",
+        "drop:" + target);
+    } else if (store.dropNotified !== target && store.pendingDrop !== target) {
+      /* Drop war schon vorbei, als wir ihn zuerst sahen: kein Alarm */
+      store.dropNotified = target;
+      saveStore();
+    }
+  }
+  function pollSecure() {
+    var token = authToken(), cid = chatId();
+    if (!token || !cid || typeof fetch !== "function") return;
+    fetch(WORKER + "/secure/list", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token: token, chatId: cid }),
+      credentials: "omit", cache: "no-store"
+    }).then(function (r) { return r.json(); })
+      .then(function (d) { if (d && d.messages) handleOwnerMessages(d.messages); })
+      .catch(function () {});
+  }
+  function pollCatalog() {
+    var token = authToken();
+    if (!token || typeof fetch !== "function") return;
+    fetch(WORKER + "/catalog?t=" + Date.now(), {
+      cache: "no-store", credentials: "omit",
+      headers: { "Authorization": "Bearer " + token }
+    }).then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (data && typeof data.catalog === "string") data = JSON.parse(data.catalog);
+        else if (data && data.catalog && typeof data.catalog === "object") data = data.catalog;
+        else if (data && data.data && Array.isArray(data.data.products)) data = data.data;
+        if (data && Array.isArray(data.products)) handleProducts(data.products);
+      }).catch(function () {});
+  }
+  function tick() {
+    if (!enabled || !isAuthed()) return;
+    checkDrop();
+    handleOrders();
+    tickCount++;
+    if (tickCount % 6 === 1) { pollSecure(); pollCatalog(); }
+  }
+  setInterval(tick, 5000);
+  setTimeout(tick, 1500);
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) tick();
+  });
+
+  window.__mocroNotifyOwner = handleOwnerMessages;
+  window.__mocroNotifyBack = function (products) {
+    if (!enabled || !isAuthed() || !Array.isArray(products)) return;
+    products.forEach(function (p) { if (p && p.id) notifyBackProduct(p); });
+  };
+  window.__mocroNotify = {
+    notify: notify,
+    showToast: showToast,
+    handleOwnerMessages: handleOwnerMessages,
+    handleProducts: handleProducts,
+    handleOrders: handleOrders,
+    checkDrop: checkDrop,
+    isEnabled: function () { return enabled; },
+    setEnabled: setEnabled
+  };
+})();
+
+</script>
+<script>
+/* 📵 Kein Kopieren von Texten: Rechtsklick/langes Druecken, Kopieren,
+   Ausschneiden, Ziehen und Textauswahl blockieren.
+   Eingabefelder (input/textarea/select) sind ausgenommen, damit
+   Chat-Eingabe und Bestellformular normal funktionieren. */
+(function(){
+  "use strict";
+  function isEditable(e){
+    var t=e&&e.target;
+    return !!(t&&t.closest&&t.closest('input,textarea,select,[contenteditable="true"]'));
+  }
+  ["contextmenu","copy","cut","dragstart","selectstart"].forEach(function(ev){
+    document.addEventListener(ev,function(e){
+      if(!isEditable(e))e.preventDefault();
+    },true);
+  });
+  document.addEventListener("keydown",function(e){
+    if(isEditable(e))return;
+    var k=String(e.key||"").toLowerCase();
+    if((e.ctrlKey||e.metaKey)&&(k==="c"||k==="x"))e.preventDefault();
+  },true);
 })();
 </script>
 </body>
