@@ -1570,6 +1570,28 @@
   }
   .chat-send:active{ transform:scale(.96); }
   .chat-send:disabled{ background:#2b2145; color:#8d84a8; box-shadow:none; cursor:wait; }
+  .chat-voice{
+    flex:0 0 auto; width:54px; min-height:54px; border-radius:999px;
+    border:1.5px solid rgba(168,85,247,.55); background:rgba(5,2,8,.82);
+    color:#fff; font-size:1.25rem; font-weight:900; cursor:pointer;
+  }
+  .chat-voice.recording{ background:#b91c1c; border-color:#fca5a5; font-size:.92rem; width:auto; padding:0 14px; }
+  .chat-voice:disabled{ opacity:.45; cursor:wait; }
+  .chat-bubble audio{ display:block; width:240px; max-width:100%; margin-top:6px; }
+  .voice-preview{
+    flex:0 0 auto; display:flex; flex-wrap:wrap; align-items:center; gap:8px;
+    margin:0 14px 10px; padding:10px 12px; border-radius:18px;
+    border:1.5px solid rgba(168,85,247,.55); background:rgba(13,7,24,.92); color:#fff; font-weight:700;
+  }
+  .voice-preview[hidden]{ display:none; }
+  .voice-preview audio{ flex:1 1 180px; min-width:150px; }
+  .voice-preview button{
+    min-height:44px; padding:0 16px; border:0; border-radius:999px;
+    background:#2b2145; color:#fff; font-weight:900; cursor:pointer;
+  }
+  .voice-preview #secureChatVoiceSend{ background:linear-gradient(135deg,#9333ea,#7c3aed 58%,#2563eb); }
+  .chat-voice-status{ flex:0 0 auto; margin:0 16px 6px; min-height:1.2em; color:#c4bed6; font-size:.88rem; font-weight:600; }
+  .chat-voice-status:empty{ margin-bottom:0; min-height:0; }
   @media (max-width:560px){
     .chat-sheet{ height:min(92vh,760px); height:min(92dvh,760px); }
     .chat-msg{ max-width:88%; }
@@ -3578,12 +3600,20 @@
       🔒 Sicherer Chat wird gerade eingerichtet – bitte versuch es später noch einmal.
     </div>
 
+    <p class="chat-voice-status" id="secureChatVoiceStatus" role="status"></p>
+    <div class="voice-preview" id="secureChatVoicePreview" hidden>
+      <span>🗣️ Sprachnachricht</span>
+      <audio id="secureChatVoiceAudio" controls preload="metadata"></audio>
+      <button type="button" id="secureChatVoiceSend">Senden</button>
+      <button type="button" id="secureChatVoiceDiscard">Verwerfen</button>
+    </div>
     <form class="chat-form" id="secureChatForm">
       <div class="chat-input-wrap">
         <textarea id="secureChatInput" rows="1" maxlength="500"
           placeholder="Sichere Nachricht schreiben …" aria-label="Sichere Nachricht schreiben"></textarea>
         <span class="chat-count" id="secureChatCount">0 / 500</span>
       </div>
+      <button type="button" class="chat-voice" id="secureChatVoice" aria-label="Sprachnachricht aufnehmen" title="Sprachnachricht aufnehmen (max. 60 Sekunden)">🗣️</button>
       <button type="submit" class="chat-send" id="secureChatSend">Senden</button>
     </form>
   </div>
@@ -5897,6 +5927,22 @@
   var input = document.getElementById("secureChatInput");
   var countEl = document.getElementById("secureChatCount");
   var sendBtn = document.getElementById("secureChatSend");
+  var voiceBtn = document.getElementById("secureChatVoice");
+  var voiceStatusEl = document.getElementById("secureChatVoiceStatus");
+  var voicePreviewEl = document.getElementById("secureChatVoicePreview");
+  var voiceAudioEl = document.getElementById("secureChatVoiceAudio");
+  var voiceSendBtn = document.getElementById("secureChatVoiceSend");
+  var voiceDiscardBtn = document.getElementById("secureChatVoiceDiscard");
+  /* 🗣️ Sprachnachrichten: Klartext vor der E2E-Verschlüsselung ist
+     JSON {"t":"voice","mime":"audio/webm","data":"<base64>"}
+     (mit der Admin-App abgestimmt). Text bleibt Klartext. */
+  var VOICE_MAX_MS = 60000;
+  var VOICE_MAX_BYTES = 450 * 1024;
+  var voiceRecorder = null, voiceStream = null, voiceChunks = [],
+      voiceBytes = 0, voiceStartedAt = 0, voiceTimer = null,
+      voiceBlob = null, voiceMime = "", voicePreviewUrl = "",
+      voiceTooBig = false;
+  var lastListSignature = "";
   if (!fab || !overlay || !messagesEl || !form || !input || !sendBtn) return;
 
   function storageGet(key) {
@@ -6244,6 +6290,20 @@
       };
     });
   }
+  function parseVoiceMessage(text) {
+    if (!text || text.charAt(0) !== "{") return null;
+    try {
+      var o = JSON.parse(text);
+      if (o && o.t === "voice" && typeof o.mime === "string" &&
+          typeof o.data === "string" &&
+          /^audio\/(webm|mp4|ogg|mpeg|wav|x-m4a|aac)$/.test(o.mime) &&
+          o.data.length > 0 && o.data.length <= 900000 &&
+          /^[A-Za-z0-9+/=]+$/.test(o.data)) {
+        return { mime: o.mime, data: o.data };
+      }
+    } catch (e) { /* kein JSON -> normale Textnachricht */ }
+    return null;
+  }
   function decryptMessage(msg) {
     var fromOwner = msg.from === "owner" || msg.from === "inhaber";
     var base = {
@@ -6265,7 +6325,14 @@
     return window.crypto.subtle.decrypt(
       { name: "AES-GCM", iv: iv }, sharedKey, cipher
     ).then(function (plainBuf) {
-      base.text = new TextDecoder().decode(plainBuf).slice(0, 2000);
+      var plain = new TextDecoder().decode(plainBuf);
+      var voice = parseVoiceMessage(plain);
+      if (voice) {
+        base.voice = voice;
+        base.text = "🗣️ Sprachnachricht";
+      } else {
+        base.text = plain.slice(0, 2000);
+      }
       base.unreadable = false;
       return base;
     }).catch(function () { return base; });
@@ -6312,7 +6379,16 @@
     wrap.appendChild(who);
     var bubble = document.createElement("div");
     bubble.className = "chat-bubble";
-    bubble.textContent = String(msg.text == null ? "" : msg.text);
+    if (msg.voice && msg.voice.mime && msg.voice.data) {
+      bubble.appendChild(document.createTextNode("🗣️ Sprachnachricht"));
+      var audio = document.createElement("audio");
+      audio.controls = true;
+      audio.preload = "metadata";
+      audio.src = "data:" + msg.voice.mime + ";base64," + msg.voice.data;
+      bubble.appendChild(audio);
+    } else {
+      bubble.textContent = String(msg.text == null ? "" : msg.text);
+    }
     wrap.appendChild(bubble);
     var metaText = "";
     if (msg.state === "pending") metaText = "Wird verschlüsselt gesendet …";
@@ -6367,15 +6443,26 @@
     listLoading = true;
     var version = identityVersion;
     var chatId = identity.chatId;
+    var signature = "";
     return secureApi("/secure/list", { token: authToken(), chatId: chatId })
       .then(function (data) {
         var list = Array.isArray(data.messages) ? data.messages : [];
-        return Promise.all(list.filter(function (m) {
+        var valid = list.filter(function (m) {
           return m && typeof m.cipher === "string" && typeof m.iv === "string";
-        }).map(decryptMessage));
+        });
+        signature = valid.map(function (m) {
+          return (m.from || "") + ":" + (m.ts || "") + ":" + m.cipher.length;
+        }).join("|");
+        return Promise.all(valid.map(decryptMessage));
       })
       .then(function (decrypted) {
         if (version !== identityVersion || !isOpen) return false;
+        if (!forceScroll && signature === lastListSignature &&
+            serverMessages.length === decrypted.length) {
+          markReady();
+          return true;
+        }
+        lastListSignature = signature;
         serverMessages = decrypted;
         localMessages = localMessages.filter(function (m) {
           return m.state === "pending" || m.state === "failed";
@@ -6437,6 +6524,11 @@
     sendBtn.disabled = sending || restarting || cooling ||
       ownerState !== "ready" || input.value.trim() === "";
     sendBtn.textContent = sending ? "Senden …" : "Senden";
+    if (voiceBtn && !voiceRecorder) {
+      voiceBtn.disabled = sending || restarting || ownerState !== "ready";
+    }
+    if (voiceSendBtn) voiceSendBtn.disabled = sending || restarting;
+    if (voiceDiscardBtn) voiceDiscardBtn.disabled = sending || restarting;
     restartBtn.disabled = sending || restarting;
     confirmYes.disabled = sending || restarting;
   }
@@ -6448,8 +6540,10 @@
     updateSendState();
   }
   function sendMessage(text, existingLocal) {
-    text = String(text || "").trim().slice(0, MAX_LEN);
-    if (!text || sending || restarting || !identity || !authToken()) return;
+    var isVoice = !!(existingLocal && existingLocal.voice && existingLocal.plain);
+    var plain = isVoice ? existingLocal.plain
+      : String(text || "").trim().slice(0, MAX_LEN);
+    if (!plain || sending || restarting || !identity || !authToken()) return;
     if (ownerState !== "ready" || !sharedKey) {
       setStatus(ownerState === "setup"
         ? "Sicherer Chat wird gerade eingerichtet."
@@ -6463,15 +6557,15 @@
     var version = identityVersion;
     var local = existingLocal || {
       localId: ++localSeq, from: "kunde",
-      text: text, ts: Date.now(), state: "pending"
+      text: plain, ts: Date.now(), state: "pending"
     };
     local.state = "pending";
-    local.text = text;
-    if (!existingLocal) localMessages.push(local);
+    if (!isVoice) local.text = plain;
+    if (localMessages.indexOf(local) < 0) localMessages.push(local);
     renderMessages(true);
     updateSendState();
 
-    encryptText(text).then(function (enc) {
+    encryptText(plain).then(function (enc) {
       return secureApi("/secure/send", {
         token: authToken(),
         chatId: identity.chatId,
@@ -6497,6 +6591,9 @@
       local.state = "failed";
       if (isAuthError(err)) {
         handleAuthExpired();
+      } else if (isVoice && err && /zu groß|zu gross/i.test(err.message || "")) {
+        setStatus("Sprachnachricht zu groß für den Server – " +
+          "bitte kürzer aufnehmen.", "warn");
       } else {
         setStatus("Nachricht konnte nicht gesendet werden – " +
           "bitte Internet prüfen und nochmal versuchen.", "warn");
@@ -6536,6 +6633,186 @@
     if (local) sendMessage(local.text, local);
   });
 
+  /* ---------- 🗣️ Sprachnachricht aufnehmen & senden ---------- */
+  function voiceStatus(msg) {
+    if (voiceStatusEl) voiceStatusEl.textContent = msg || "";
+  }
+  function voiceResetBtn() {
+    if (!voiceBtn) return;
+    voiceBtn.textContent = "🗣️";
+    voiceBtn.classList.remove("recording");
+    updateSendState();
+  }
+  function voiceStopTracks() {
+    if (voiceStream) {
+      voiceStream.getTracks().forEach(function (t) { t.stop(); });
+      voiceStream = null;
+    }
+  }
+  function voiceHidePreview() {
+    if (voicePreviewEl) voicePreviewEl.hidden = true;
+    if (voiceAudioEl) { voiceAudioEl.removeAttribute("src"); voiceAudioEl.load(); }
+    if (voicePreviewUrl) { URL.revokeObjectURL(voicePreviewUrl); voicePreviewUrl = ""; }
+    voiceBlob = null;
+  }
+  function cancelVoice() {
+    if (voiceTimer) { clearInterval(voiceTimer); voiceTimer = null; }
+    if (voiceRecorder && voiceRecorder.state !== "inactive") {
+      voiceRecorder.onstop = null;
+      try { voiceRecorder.stop(); } catch (e) { /* egal */ }
+    }
+    voiceRecorder = null;
+    voiceStopTracks();
+    voiceHidePreview();
+    voiceStatus("");
+    voiceResetBtn();
+  }
+  function voiceErrorText(err) {
+    var name = (err && err.name) || "";
+    if (name === "NotAllowedError" || name === "SecurityError") {
+      return "Mikrofon nicht erlaubt. Bitte Mikrofon-Zugriff im Browser erlauben und nochmal versuchen.";
+    }
+    if (name === "NotFoundError" || name === "OverconstrainedError") {
+      return "Kein Mikrofon gefunden.";
+    }
+    if (name === "NotReadableError") {
+      return "Mikrofon ist gerade belegt oder nicht verfügbar.";
+    }
+    return "Aufnahme ging nicht: " + ((err && err.message) || "unbekannter Fehler");
+  }
+  function startVoice() {
+    if (voiceRecorder) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia ||
+        typeof MediaRecorder === "undefined") {
+      voiceStatus("⚠️ Sprachnachrichten werden auf diesem Gerät/Browser nicht unterstützt.");
+      return;
+    }
+    if (ownerState !== "ready" || !sharedKey) {
+      voiceStatus("⚠️ Der sichere Chat ist noch nicht bereit – bitte kurz warten.");
+      refresh(false);
+      return;
+    }
+    voiceHidePreview();
+    voiceStatus("");
+    navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true }
+    }).then(function (stream) {
+      voiceStream = stream;
+      var candidates = ["audio/webm;codecs=opus", "audio/webm",
+        "audio/mp4", "audio/ogg;codecs=opus", "audio/ogg"];
+      var mime = "";
+      for (var i = 0; i < candidates.length; i++) {
+        if (MediaRecorder.isTypeSupported(candidates[i])) { mime = candidates[i]; break; }
+      }
+      try {
+        voiceRecorder = mime
+          ? new MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: 24000 })
+          : new MediaRecorder(stream);
+      } catch (e) {
+        try { voiceRecorder = new MediaRecorder(stream); }
+        catch (e2) {
+          voiceStopTracks();
+          voiceStatus("⚠️ " + voiceErrorText(e2));
+          return;
+        }
+      }
+      voiceMime = (voiceRecorder.mimeType || mime || "audio/webm").split(";")[0];
+      voiceChunks = []; voiceBytes = 0; voiceTooBig = false;
+      voiceStartedAt = Date.now();
+      voiceRecorder.ondataavailable = function (e) {
+        if (e.data && e.data.size) {
+          voiceChunks.push(e.data);
+          voiceBytes += e.data.size;
+          if (voiceBytes > VOICE_MAX_BYTES) { voiceTooBig = true; stopVoice(); }
+        }
+      };
+      voiceRecorder.onstop = finishVoice;
+      voiceRecorder.onerror = function () {
+        voiceStatus("⚠️ Aufnahme abgebrochen. Bitte nochmal versuchen.");
+        cancelVoice();
+      };
+      voiceRecorder.start(250);
+      if (voiceBtn) {
+        voiceBtn.disabled = false;
+        voiceBtn.classList.add("recording");
+        voiceBtn.textContent = "⏹️ 0:00";
+      }
+      voiceStatus("🔴 Aufnahme läuft … nochmal auf ⏹️ tippen zum Stoppen (max. 60 Sekunden).");
+      voiceTimer = setInterval(function () {
+        var sec = Math.floor((Date.now() - voiceStartedAt) / 1000);
+        if (voiceBtn) {
+          voiceBtn.textContent = "⏹️ " + Math.floor(sec / 60) + ":" +
+            ("0" + (sec % 60)).slice(-2);
+        }
+        if (Date.now() - voiceStartedAt >= VOICE_MAX_MS) stopVoice();
+      }, 250);
+    }).catch(function (err) {
+      voiceStatus("⚠️ " + voiceErrorText(err));
+    });
+  }
+  function stopVoice() {
+    if (voiceTimer) { clearInterval(voiceTimer); voiceTimer = null; }
+    if (voiceRecorder && voiceRecorder.state !== "inactive") voiceRecorder.stop();
+  }
+  function finishVoice() {
+    var duration = Date.now() - voiceStartedAt;
+    voiceRecorder = null;
+    voiceStopTracks();
+    voiceResetBtn();
+    if (voiceTooBig) {
+      voiceStatus("⚠️ Sprachnachricht zu groß. Bitte kürzer aufnehmen (max. 60 Sekunden).");
+      return;
+    }
+    voiceBlob = new Blob(voiceChunks, { type: voiceMime });
+    voiceChunks = [];
+    if (duration < 800 || voiceBlob.size < 500) {
+      voiceBlob = null;
+      voiceStatus("⚠️ Aufnahme zu kurz. Bitte etwas länger sprechen.");
+      return;
+    }
+    if (voiceBlob.size > VOICE_MAX_BYTES) {
+      voiceBlob = null;
+      voiceStatus("⚠️ Sprachnachricht zu groß. Bitte kürzer aufnehmen (max. 60 Sekunden).");
+      return;
+    }
+    voicePreviewUrl = URL.createObjectURL(voiceBlob);
+    if (voiceAudioEl) voiceAudioEl.src = voicePreviewUrl;
+    if (voicePreviewEl) voicePreviewEl.hidden = false;
+    voiceStatus("🗣️ Aufnahme fertig – anhören und auf „Senden“ tippen.");
+  }
+  function sendVoice() {
+    if (!voiceBlob || sending) return;
+    var blob = voiceBlob, mime = voiceMime;
+    voiceStatus("⏳ Sprachnachricht wird verschlüsselt gesendet …");
+    blob.arrayBuffer().then(function (buf) {
+      var data = bytesToB64(new Uint8Array(buf));
+      var plain = JSON.stringify({ t: "voice", mime: mime, data: data });
+      var local = {
+        localId: ++localSeq, from: "kunde", ts: Date.now(),
+        state: "pending", text: "🗣️ Sprachnachricht",
+        voice: { mime: mime, data: data },
+        plain: plain
+      };
+      voiceHidePreview();
+      voiceStatus("");
+      sendMessage(null, local);
+    }).catch(function () {
+      voiceStatus("⚠️ Sprachnachricht konnte nicht vorbereitet werden. Bitte nochmal aufnehmen.");
+    });
+  }
+  if (voiceBtn) {
+    voiceBtn.addEventListener("click", function () {
+      if (voiceRecorder) stopVoice(); else startVoice();
+    });
+  }
+  if (voiceSendBtn) voiceSendBtn.addEventListener("click", sendVoice);
+  if (voiceDiscardBtn) {
+    voiceDiscardBtn.addEventListener("click", function () {
+      voiceHidePreview();
+      voiceStatus("Sprachnachricht verworfen.");
+    });
+  }
+
   /* ---------- Chat neu starten ---------- */
   restartBtn.addEventListener("click", function () {
     if (sending || restarting) return;
@@ -6554,6 +6831,7 @@
     createIdentity().then(function () {
       serverMessages = [];
       localMessages = [];
+      lastListSignature = "";
       orderStatusText = "";
       if (orderConfirmationEl) {
         orderConfirmationEl.hidden = true;
@@ -6643,6 +6921,7 @@
   }
   window.MOCRO64_SECURE_CHAT = { openAfterOrder: openSecureChatAfterOrder };
   function closeSecureChat(locked) {
+    cancelVoice();
     var wasOpen = isOpen;
     isOpen = false;
     overlay.classList.remove("open");
@@ -6687,6 +6966,7 @@
     if (!authToken()) {
       serverMessages = [];
       localMessages = [];
+      lastListSignature = "";
       orderStatusText = "";
       if (orderConfirmationEl) {
         orderConfirmationEl.hidden = true;
