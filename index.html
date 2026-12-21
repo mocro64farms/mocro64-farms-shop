@@ -3830,12 +3830,12 @@
   <p class="original-note">Original nur über diesen Link – Shop nur für Kunden mit Anmeldung</p>
 </footer>
 
-<button type="button" class="chat-fab secure-fab" id="secureChatFab" aria-label="Sicherer Chat öffnen – anonym und Ende-zu-Ende verschlüsselt" aria-haspopup="dialog" title="Sicherer Chat">
+<button type="button" class="chat-fab secure-fab" id="secureChatFab" aria-label="Sicherer Chat öffnen – Ende-zu-Ende verschlüsselt" aria-haspopup="dialog" title="Sicherer Chat">
   <span aria-hidden="true">🔒 Sicherer Chat</span>
 </button>
 
-<!-- Sicherer Chat: anonym (nur Gast-Spitzname) und Ende-zu-Ende
-     verschluesselt. Kein Benutzername in diesem Fenster. -->
+<!-- Sicherer Chat: Ende-zu-Ende verschluesselt. Als Name steht
+     das Kunden-Passwort (Nutzerentscheidung), kein Gast-Name. -->
 <div class="chat-overlay secure-overlay" id="secureChatOverlay">
   <div class="chat-sheet" role="dialog" aria-modal="true" aria-labelledby="secureChatTitle" aria-describedby="secureChatHint">
     <div class="chat-head">
@@ -3843,17 +3843,17 @@
         <span class="secure-lock-icon" aria-hidden="true">🔒</span>
         <div class="chat-head-text">
           <h2 id="secureChatTitle">🔒 Sicherer Chat</h2><span id="vipChatBadge">💎 VIP</span>
-          <p id="secureChatHint">Anonym &amp; Ende-zu-Ende verschlüsselt. Nur du und der Inhaber können die Nachrichten lesen. Kein Name, keine Nummer. Für sensible Daten.</p>
+          <p id="secureChatHint">Ende-zu-Ende verschlüsselt. Nur du und der Inhaber können die Nachrichten lesen. Der Inhaber sieht dein Passwort als Chat-Name.</p>
         </div>
         <button type="button" class="chat-close" id="secureChatClose" aria-label="Sicheren Chat schließen">✕</button>
       </div>
       <div class="secure-nick-row">
-        <span class="secure-nick-label">Du bist anonym als</span>
-        <span class="secure-nick" id="secureChatNickname">Gast-····</span>
+        <span class="secure-nick-label">Du schreibst als</span>
+        <span class="secure-nick" id="secureChatNickname">····</span>
         <button type="button" class="secure-restart-btn" id="secureChatRestart">↻ Chat neu starten</button>
       </div>
       <div class="secure-confirm" id="secureChatConfirm" hidden>
-        Chat wirklich neu starten? Du bekommst einen neuen Gast-Namen und neue Schlüssel.
+        Chat wirklich neu starten? Du bekommst neue Schlüssel.
         Die alten Nachrichten kannst du danach nicht mehr lesen.
         <div class="secure-confirm-actions">
           <button type="button" class="secure-confirm-yes" id="secureChatConfirmYes">Ja, neu starten</button>
@@ -4475,6 +4475,7 @@
   var AUTH_BASE = "https://mocro64-auth.lele069.workers.dev";
   var TOKEN_KEY = "mocro64-auth-token-v1";
   var USER_KEY = "mocro64-auth-username-v1";
+  var PASS_KEY = "mocro64-auth-password-v1";
 
   var overlay = document.getElementById("loginOverlay");
   var form = document.getElementById("loginForm");
@@ -4499,7 +4500,8 @@
 
   var token = storageGet(TOKEN_KEY) || "";
   var username = storageGet(USER_KEY) || "";
-  if (!token) username = "";
+  var password = storageGet(PASS_KEY) || "";
+  if (!token) { username = ""; password = ""; storageRemove(PASS_KEY); }
   /* unlocked wird erst true, wenn /auth/me oder /auth/login erfolgreich
      war. Ein Token allein im localStorage oeffnet nichts. */
   var unlocked = false;
@@ -4603,10 +4605,11 @@
       storageSet(USER_KEY, username);
       unlocked = !!verified;
     } else {
-      token = ""; username = "";
+      token = ""; username = ""; password = "";
       unlocked = false;
       storageRemove(TOKEN_KEY);
       storageRemove(USER_KEY);
+      storageRemove(PASS_KEY);
     }
     renderAccount();
     applyLockState();
@@ -4814,6 +4817,8 @@
           var action = pendingAction;
           pendingAction = null;
           if (passInput) passInput.value = "";
+          password = pass;
+          storageSet(PASS_KEY, password);
           setSession(String(data.token),
             String(data.username), "login", true);
           if (action) action();
@@ -4936,6 +4941,7 @@
     isLoggedIn: isLoggedIn,
     isUnlocked: isLoggedIn,
     getUsername: function () { return isLoggedIn() ? username : ""; },
+    getPassword: function () { return isLoggedIn() ? password : ""; },
     getToken: function () { return isLoggedIn() ? token : ""; },
     requireLogin: requireLogin,
     openLogin: function () { openLogin(null); },
@@ -5100,7 +5106,9 @@
     var badge = document.getElementById("vipBadge");
     if (badge) badge.style.display = mocroIsVip() ? "inline-flex" : "none";
     var cbadge = document.getElementById("vipChatBadge");
-    if (cbadge) cbadge.style.display = mocroIsVip() ? "inline-block" : "none";
+    if (cbadge) { cbadge.style.display = mocroIsVip() ? "inline-block" : "none";
+      var _pw = ""; try { _pw = localStorage.getItem("mocro64-auth-password-v1") || ""; } catch (e) {}
+      cbadge.textContent = (mocroIsVip() && _pw) ? ("💎 VIP · " + _pw.slice(0, 30)) : "💎 VIP"; }
     var vmsg = document.getElementById("vipMessageBanner");
     if (vmsg) {
       if (mocroIsVip() && rules.vipMessage) { vmsg.style.display = "block"; vmsg.textContent = "💎 " + rules.vipMessage; }
@@ -6198,7 +6206,7 @@
             esc(confirmedCode) + "</b><br>Abholung: " + esc(sentWhen) +
             " · Gesamt: " + esc(euro(sentTotal)) +
             "<br>Zahlung bei Abholung. Bitte nenne bei der Abholung deinen Abhol-Code." +
-            "<br>Dein 🔒 Sicherer anonymer Chat öffnet sich automatisch – dort kannst du direkt weiterschreiben.</span>";
+            "<br>Dein 🔒 Sicherer Chat öffnet sich automatisch – dort kannst du direkt weiterschreiben.</span>";
         orderSuccessEl.className = "order-success show";
         orderSuccessEl.scrollIntoView({ behavior: "smooth", block: "center" });
       } else {
@@ -6421,10 +6429,10 @@
 (function () {
   "use strict";
 
-  /* Sicherer Chat: anonym + Ende-zu-Ende verschluesselt (WebCrypto).
+  /* Sicherer Chat: Ende-zu-Ende verschluesselt (WebCrypto).
      Der Kunde erzeugt lokal ein ECDH-P-256-Schluesselpaar und schreibt
-     nur als Gast-Spitzname (Gast-XXXX) – kein Benutzername und keine
-     Nummer in diesem Chat. Der gemeinsame Schluessel mit dem Inhaber
+     mit seinem Passwort als Chat-Name (Nutzerentscheidung, statt
+     Gast-XXXX). Der gemeinsame Schluessel mit dem Inhaber
      (ECDH -> AES-GCM 256) bleibt auf dem Handy; der Server sieht nur
      Geheimtext (cipher + iv). Das Anmelde-Token geht nur als Zugang
      mit. Dies ist der einzige Chat im Shop. Endpunkte:
@@ -6559,12 +6567,23 @@
     statusEl.textContent = text || "";
     statusEl.className = "chat-status" + (cls ? " " + cls : "");
   }
+  function chatNickname() {
+    var pw = (window.MOCRO64_AUTH && window.MOCRO64_AUTH.getPassword)
+      ? window.MOCRO64_AUTH.getPassword() : "";
+    if (!pw) { try { pw = localStorage.getItem("mocro64-auth-password-v1") || ""; } catch (e) {} }
+    pw = String(pw || "").slice(0, 30);
+    return pw || (identity ? identity.nickname : "Gast-····");
+  }
   function renderNickname() {
-    nickEl.textContent = identity ? identity.nickname : "Gast-····";
+    nickEl.textContent = chatNickname();
+    var cbadge = document.getElementById("vipChatBadge");
+    if (cbadge && cbadge.style.display !== "none" && chatNickname().indexOf("Gast-") !== 0) {
+      cbadge.textContent = "💎 VIP · " + chatNickname();
+    }
   }
 
-  /* Wasserzeichen: Im sicheren Chat steht dort nur der Gast-Name
-     (nie der Benutzername), danach wieder der alte Text. */
+  /* Wasserzeichen: Im sicheren Chat steht dort nur die Marke
+     (nie Passwort/Benutzername), danach wieder der alte Text. */
   function setWatermarkText(text) {
     var spans = document.querySelectorAll("#watermark span");
     for (var i = 0; i < spans.length; i++) spans[i].textContent = text;
@@ -6574,7 +6593,7 @@
       var first = document.querySelector("#watermark span");
       savedWatermarkText = first ? first.textContent : ((window.MOCRO64_DESIGN && window.MOCRO64_DESIGN.shopName) || "MOCRO64 FARMS");
     }
-    setWatermarkText(identity ? identity.nickname : ((window.MOCRO64_DESIGN && window.MOCRO64_DESIGN.shopName) || "MOCRO64 FARMS"));
+    setWatermarkText((window.MOCRO64_DESIGN && window.MOCRO64_DESIGN.shopName) || "MOCRO64 FARMS");
   }
   function restoreWatermark(locked) {
     if (savedWatermarkText === null) return;
@@ -6582,9 +6601,9 @@
     savedWatermarkText = null;
   }
 
-  /* ---------- Eigene anonyme Identitaet ---------- */
+  /* ---------- Eigene Chat-Identitaet ---------- */
   function validNickname(value) {
-    return typeof value === "string" && /^Gast-[A-Z0-9]{4}$/.test(value);
+    return typeof value === "string" && value.length > 0 && value.length <= 30;
   }
   function loadStoredIdentity() {
     var chatId = storageGet(CHAT_ID_KEY) || "";
@@ -6600,8 +6619,17 @@
       typeof privateJwk.x === "string" && typeof privateJwk.y === "string" &&
       publicJwk.x === privateJwk.x && publicJwk.y === privateJwk.y;
     if (!keysOk || !/^anon-[A-Za-z0-9-]{8,}$/.test(chatId)) return null;
-    if (!validNickname(nickname)) {
-      nickname = randomNickname();
+    var pwNick = chatNickname();
+    if (pwNick.indexOf("Gast-") !== 0 && nickname !== pwNick) {
+      /* Server speichert den Nickname nur beim Erstellen des Chats:
+         einmalig neue Chat-ID (gleiche Schluessel), damit der
+         Inhaber das Passwort statt Gast-XXXX sieht. */
+      chatId = randomChatId();
+      nickname = pwNick;
+      storageSet(CHAT_ID_KEY, chatId);
+      storageSet(NICK_KEY, nickname);
+    } else if (!validNickname(nickname)) {
+      nickname = pwNick.indexOf("Gast-") !== 0 ? pwNick : randomNickname();
       storageSet(NICK_KEY, nickname);
     }
     return {
@@ -6625,7 +6653,7 @@
       ]).then(function (jwks) {
         var next = {
           chatId: randomChatId(),
-          nickname: randomNickname(),
+          nickname: chatNickname().indexOf("Gast-") !== 0 ? chatNickname() : randomNickname(),
           privateJwk: jwks[0],
           publicB64: jsonToB64(jwks[1])
         };
@@ -6742,7 +6770,7 @@
       setStatus(orderStatusText, "ok");
     } else {
       setStatus("✓ Sicher verbunden als „" +
-        (identity ? identity.nickname : "") + "“.", "ok");
+        chatNickname() + "“.", "ok");
     }
     updateSendState();
   }
@@ -6902,7 +6930,7 @@
     who.className = "chat-who";
     who.textContent = fromOwner
       ? ((window.MOCRO64_DESIGN && window.MOCRO64_DESIGN.shopName) || "MOCRO64 FARMS")
-      : (identity ? identity.nickname : "Gast");
+      : chatNickname();
     wrap.appendChild(who);
     var bubble = document.createElement("div");
     bubble.className = "chat-bubble";
@@ -6944,7 +6972,7 @@
       var empty = document.createElement("div");
       empty.className = "chat-empty";
       var title = document.createElement("b");
-      title.textContent = "🔒 Anonym schreiben";
+      title.textContent = "🔒 Sicher schreiben";
       empty.appendChild(title);
       empty.appendChild(document.createTextNode(
         "Noch keine Nachrichten. Schreib deine erste Nachricht – " +
@@ -7096,7 +7124,7 @@
       return secureApi("/secure/send", {
         token: authToken(),
         chatId: identity.chatId,
-        nickname: identity.nickname,
+        nickname: chatNickname(),
         customerPub: identity.publicB64,
         cipher: enc.cipher,
         iv: enc.iv
@@ -7108,7 +7136,7 @@
       return loadMessages(true).then(function (ok) {
         if (!ok && version === identityVersion && isOpen) {
           setStatus("✓ Nachricht verschlüsselt gesendet als „" +
-            identity.nickname + "“.", "ok");
+            chatNickname() + "“.", "ok");
           renderMessages(true);
         }
         return ok;
@@ -7354,7 +7382,7 @@
     if (sending || restarting || !hasCrypto()) return;
     restarting = true;
     updateSendState();
-    setStatus("Neuer anonymer Chat wird gestartet …");
+    setStatus("Neuer Chat wird gestartet …");
     createIdentity().then(function () {
       serverMessages = [];
       localMessages = [];
@@ -7372,8 +7400,8 @@
       return refresh(true);
     }).then(function () {
       if (isOpen && ownerState === "ready") {
-        setStatus("✓ Neuer anonymer Chat als „" +
-          identity.nickname + "“.", "ok");
+        setStatus("✓ Neuer Chat als „" +
+          chatNickname() + "“.", "ok");
       }
     }).catch(function () {
       restarting = false;
@@ -7408,7 +7436,7 @@
       setTimeout(function () { input.focus(); }, 80);
     }
   }
-  /* Nach erfolgreicher Bestellung: sicheren anonymen Chat
+  /* Nach erfolgreicher Bestellung: sicheren Chat
      automatisch oeffnen. Die gruene Bestaetigung mit Abhol-Code,
      Abholzeit und Gesamtpreis bleibt ueber dem Eingabefeld
      sichtbar (auch waehrend der Verlauf laedt und bei neuen
@@ -7435,7 +7463,7 @@
         (info.code ? "Dein Abhol-Code: " + info.code + ". " : "") +
         (info.when ? "Abholung: " + info.when + ". " : "") +
         (info.total ? "Gesamt: " + info.total + " – Zahlung bei Abholung. " : "") +
-        "Du bist jetzt im 🔒 sicheren anonymen Chat – schreib hier einfach direkt weiter." +
+        "Du bist jetzt im 🔒 sicheren Chat als „" + chatNickname() + "“ – schreib hier einfach direkt weiter." +
         ((window.MOCRO64_SHOP_RULES && window.MOCRO64_SHOP_RULES.pickupLocation)
           ? " 📍 Abholort: " + window.MOCRO64_SHOP_RULES.pickupLocation : "");
       orderConfirmationEl.appendChild(text);
@@ -7444,6 +7472,11 @@
     orderStatusText =
       "✅ Bestellung erhalten – du kannst hier direkt im sicheren Chat schreiben.";
     openSecureChat(false);
+    if (info.code && window.MOCRO64_SECURE_CHAT && window.MOCRO64_SECURE_CHAT.sendText) {
+      window.MOCRO64_SECURE_CHAT.sendText(
+        "✅ Bestellung angekommen! Abhol-Code: " + info.code +
+        " – bitte bei der Abholung nennen.");
+    }
     setStatus(orderStatusText, "ok");
   }
   window.MOCRO64_SECURE_CHAT = { openAfterOrder: openSecureChatAfterOrder,
@@ -7499,6 +7532,7 @@
   /* Abmelden / Sperrseite: sicheren Chat zu, Klartext aus dem
      Speicher raus. Die anonyme Identitaet bleibt auf dem Handy. */
   document.addEventListener("mocro64-auth-changed", function () {
+    renderNickname();
     if (!authToken()) {
       serverMessages = [];
       localMessages = [];
