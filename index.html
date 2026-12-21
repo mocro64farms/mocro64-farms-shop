@@ -4251,6 +4251,8 @@
       discountCode: cleanText(s.discountCode, 40),
       discountPercent: (isFinite(Number(s.discountPercent)) && Number(s.discountPercent) > 0 && Number(s.discountPercent) <= 90) ? Number(s.discountPercent) : 0,
       dropAt: cleanText(s.dropAt, 40),
+      customerNames: Array.isArray(s.customerNames) ? s.customerNames.map(function(u){ return cleanText(u, 60); }).filter(Boolean).slice(0, 500)
+        : (typeof s.customerNames === "string" ? s.customerNames.split(",").map(function(u){ return cleanText(u, 60); }).filter(Boolean) : []),
       vipUsers: Array.isArray(s.vipUsers) ? s.vipUsers.map(function(u){ return cleanText(u, 60); }).filter(Boolean)
         : (typeof s.vipUsers === "string" ? s.vipUsers.split(",").map(function(u){ return cleanText(u, 60); }).filter(Boolean) : []),
       vipDiscountPercent: (isFinite(Number(s.vipDiscountPercent)) && Number(s.vipDiscountPercent) > 0 && Number(s.vipDiscountPercent) <= 90) ? Number(s.vipDiscountPercent) : 0,
@@ -4498,7 +4500,7 @@
   var token = storageGet(TOKEN_KEY) || "";
   var username = storageGet(USER_KEY) || "";
   if (!token) username = "";
-  /* unlocked wird erst true, wenn /auth/me oder /auth/login-password erfolgreich
+  /* unlocked wird erst true, wenn /auth/me oder /auth/login erfolgreich
      war. Ein Token allein im localStorage oeffnet nichts. */
   var unlocked = false;
   var checking = false;
@@ -4591,7 +4593,7 @@
     }));
   }
 
-  /* verified=true nur nach erfolgreichem /auth/me oder /auth/login-password.
+  /* verified=true nur nach erfolgreichem /auth/me oder /auth/login.
      Ohne verified bleibt die Seite gesperrt. */
   function setSession(newToken, newUsername, source, verified) {
     token = newToken || "";
@@ -4733,6 +4735,63 @@
     return true;
   }
 
+  /* Nur Passwort, kein Benutzername (ohne Worker-Aenderung): Namen aus
+     settings.customerNames (pflegt die Admin-App), gespeicherter Name
+     zuerst (Fallback). /auth/login der Reihe nach probieren. */
+  function loginCandidateNames(freshNames) {
+    var out = [], seen = {};
+    function add(n) {
+      n = String(n || "").trim();
+      var k = n.toLowerCase();
+      if (n && !seen[k]) { seen[k] = true; out.push(n); }
+    }
+    add(storageGet(USER_KEY) || username);
+    (Array.isArray(freshNames) ? freshNames : []).forEach(add);
+    var rules = window.MOCRO64_SHOP_RULES || {};
+    (Array.isArray(rules.customerNames) ? rules.customerNames : []).forEach(add);
+    return out;
+  }
+  function fetchCustomerNames() {
+    var controller = ("AbortController" in window) ? new AbortController() : null;
+    var timer = controller ? setTimeout(function () { controller.abort(); }, 6000) : null;
+    return fetch(AUTH_BASE + "/settings", {
+      cache: "no-store", credentials: "omit",
+      signal: controller ? controller.signal : undefined
+    }).then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (timer) clearTimeout(timer);
+        var s = (d && d.settings) || {};
+        return Array.isArray(s.customerNames) ? s.customerNames : [];
+      }).catch(function () {
+        if (timer) clearTimeout(timer);
+        return [];
+      });
+  }
+  function loginWithPasswordOnly(pass) {
+    return fetchCustomerNames().then(function (freshNames) {
+      var names = loginCandidateNames(freshNames);
+      if (!names.length) {
+        return { status: 0, ok: false,
+          data: { error: "Anmeldung noch nicht bereit – bitte kurz warten und nochmal versuchen." } };
+      }
+      var i = 0, lastRes = null;
+      function attempt() {
+        if (i >= names.length) return lastRes;
+        var name = names[i++];
+        return authApi("/auth/login", { username: name, password: pass })
+          .then(function (res) {
+            lastRes = res;
+            var data = res.data;
+            if (res.ok && data && data.ok === true) return res;
+            var msg = (data && typeof data.error === "string") ? data.error : "";
+            if (/falsch/i.test(msg)) return attempt();
+            return res;
+          });
+      }
+      return attempt();
+    });
+  }
+
   function doLogin() {
     if (loggingIn || checking) return;
     var pass = passInput ? passInput.value : "";
@@ -4748,7 +4807,7 @@
     }
     showLoginError("");
     setLockStatus("");
-    authApi("/auth/login-password", { password: pass })
+    loginWithPasswordOnly(pass)
       .then(function (res) {
         var data = res.data;
         if (res.ok && data && data.ok === true && data.token && data.username) {
@@ -4760,12 +4819,13 @@
           if (action) action();
           return;
         }
-        if (data && typeof data.error === "string" && data.error.trim()) {
+        if (data && typeof data.error === "string" && data.error.trim() &&
+            !/falsch/i.test(data.error)) {
           showLoginError(data.error.trim());
-        } else if (res.status === 401 || res.status === 403) {
-          showLoginError("Passwort falsch.");
         } else if (res.status === 429) {
           showLoginError("Zu viele Versuche – bitte kurz warten und nochmal versuchen.");
+        } else if (res.status === 401 || res.status === 403) {
+          showLoginError("Passwort falsch.");
         } else {
           showLoginError("Anmelden ging gerade nicht – bitte gleich nochmal versuchen.");
         }
