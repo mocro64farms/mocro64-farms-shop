@@ -1,1 +1,7 @@
-{"versionCode": 37, "versionName": "1.36", "apkUrl": "https://mocro64farms.github.io/mocro64-farms-shop/mocro64-farms.apk", "url": "https://mocro64farms.github.io/mocro64-farms-shop/mocro64-farms.apk", "hinweis": "Neu: 🕶️ Fake-Chat-Tarnung – sichtbar ist nur ein neutraler Chat, erst der geheime Code öffnet den echten Chat. Neu: 👁️ Nachrichten vom Inhaber erst antippen zum Anzeigen, nach 90 Sekunden werden sie auf dem Gerät gelöscht; Verlauf leert sich beim Schließen. Neu: 🚨 Panik-Knopf löscht den Chat sofort und startet mit neuen Schlüsseln. Neu: 🔐 3-fache Verschlüsselung pro Nachricht, 🚫 keine Links im Chat, kein Kopieren, Screenshot-Alarm an den Inhaber."}
+{
+  "versionCode": 38,
+  "versionName": "1.37",
+  "apkUrl": "https://mocro64farms.github.io/mocro64-farms-shop/mocro64-farms.apk",
+  "url": "https://mocro64farms.github.io/mocro64-farms-shop/mocro64-farms.apk",
+  "hinweis": "Neu: 🔔 Drop-Alarm, 📣 Nachricht an alle Kunden, 🌈 Farbe wechselt täglich automatisch."
+}

@@ -3616,6 +3616,7 @@ img{-webkit-user-drag:none}
       <button id="nightBtn" class="feat-btn" type="button">🌙 Nacht</button>
       <button id="vipEntryToggle" class="feat-btn" type="button">💎 VIP-Eingang</button>
     </div>
+    <div id="broadcastBanner" role="status" style="display:none;border-radius:16px;padding:14px;margin:12px 0;font-weight:800;background:linear-gradient(90deg,#7f1d1d,#991b1b);border:1.5px solid #f5c518;color:#fff"></div>
     <div id="vipMessageBanner" role="status" style="display:none"></div>
     <div id="vipEntryBox" style="display:none">
       <label for="vipEntryInput"><b>💎 Geheimer VIP-Eingang</b> – Code eingeben</label>
@@ -4243,7 +4244,7 @@ img{-webkit-user-drag:none}
     var logo = safeImageUrl(typeof s.logoUrl === "string" ? s.logoUrl : "");
     var banner = cleanText(s.bannerText, 160);
     var welcome = cleanText(s.welcomeText, 320);
-    var primary = parseColor(typeof s.primaryColor === "string" ? s.primaryColor : "");
+    var primary = parseColor(s.dailyColorEnabled !== false ? ["#e10600","#8b2fe0","#16a34a","#f5c518","#2563eb","#ec4899","#f97316"][new Date().getDay()] : (typeof s.primaryColor === "string" ? s.primaryColor : ""));
     var background = parseBackground(
       typeof s.background === "string" ? s.background : "", primary);
     var font = parseFont(typeof s.fontStyle === "string" ? s.fontStyle : "");
@@ -4257,7 +4258,7 @@ img{-webkit-user-drag:none}
     window.MOCRO64_SHOP_RULES = { bannerText: banner, shopClosed: shopClosed, pickupFrom: pickupFrom, pickupTo: pickupTo, pickupLocation: cleanText(s.pickupLocation, 200),
       discountCode: cleanText(s.discountCode, 40), discountEnabled: s.discountEnabled !== false,
       discountPercent: (isFinite(Number(s.discountPercent)) && Number(s.discountPercent) > 0 && Number(s.discountPercent) <= 90) ? Number(s.discountPercent) : 0,
-      dropAt: cleanText(s.dropAt, 40),
+      dropAt: cleanText(s.dropAt, 40), dropTitle: cleanText(s.dropTitle, 60), dropMessage: cleanText(s.dropMessage, 160), dropAlarmEnabled: s.dropAlarmEnabled !== false,
       customerNames: Array.isArray(s.customerNames) ? s.customerNames.map(function(u){ return cleanText(u, 60); }).filter(Boolean).slice(0, 500)
         : (typeof s.customerNames === "string" ? s.customerNames.split(",").map(function(u){ return cleanText(u, 60); }).filter(Boolean) : []),
       vipUsers: Array.isArray(s.vipUsers) ? s.vipUsers.map(function(u){ return cleanText(u, 60); }).filter(Boolean)
@@ -4267,7 +4268,7 @@ img{-webkit-user-drag:none}
       giftFromAmount: (isFinite(Number(s.giftFromAmount)) && Number(s.giftFromAmount) > 0) ? Number(s.giftFromAmount) : 0,
       vipBirthdays: (s.vipBirthdays && typeof s.vipBirthdays === "object" && !Array.isArray(s.vipBirthdays)) ? s.vipBirthdays : {},
       birthdayDiscountPercent: (isFinite(Number(s.birthdayDiscountPercent)) && Number(s.birthdayDiscountPercent) > 0 && Number(s.birthdayDiscountPercent) <= 90) ? Number(s.birthdayDiscountPercent) : 0,
-      vipMessage: cleanText(s.vipMessage, 300),
+      vipMessage: cleanText(s.vipMessage, 300), broadcastMessage: cleanText(s.broadcastMessage, 300), broadcastAt: Number(s.broadcastAt) || 0, dailyColorEnabled: s.dailyColorEnabled !== false,
       vipEntryCode: cleanText(s.vipEntryCode, 60),
       fakeChatCodeHash: cleanText(s.fakeChatCodeHash, 128),
       /* Hash lokal merken, damit Tarnung auch vor dem naechsten Settings-Laden greift. */
@@ -5742,6 +5743,8 @@ img{-webkit-user-drag:none}
       cbadge.textContent = (mocroIsVip() && _pw) ? ("💎 VIP · " + _pw.slice(0, 30)) : "💎 VIP"; }
     var vmsg = document.getElementById("vipMessageBanner");
     if (vmsg) {
+      var bmsg = document.getElementById("broadcastBanner");
+      if (bmsg) { if (rules.broadcastMessage) { bmsg.style.display = "block"; bmsg.textContent = "📣 " + rules.broadcastMessage; } else bmsg.style.display = "none"; }
       if (mocroIsVip() && rules.vipMessage) { vmsg.style.display = "block"; vmsg.textContent = "💎 " + rules.vipMessage; }
       else vmsg.style.display = "none";
     }
@@ -8903,7 +8906,7 @@ function updateCountdown(){
   var d=Math.floor(diff/86400000),h=Math.floor(diff%86400000/3600000),
       m=Math.floor(diff%3600000/60000),sec=Math.floor(diff%60000/1000);
   el.style.display="block";
-  el.textContent="⏳ Neuer Drop in "+(d>0?d+" Tag"+(d===1?"":"en")+" ":"")+h+" Std. "+m+" Min. "+sec+" Sek. 🔥";
+  el.textContent="🔔 "+(rules.dropTitle||"Neuer Drop")+" in "+(d>0?d+" Tag"+(d===1?"":"en")+" ":"")+h+" Std. "+m+" Min. "+sec+" Sek. 🔥";
 }
 function applyVipGold(){
   var rules=window.MOCRO64_SHOP_RULES||{};
@@ -9508,7 +9511,7 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
 <script>
 
 /* ===== 🔔 Kunden-Benachrichtigungen =====
-   Knopf "🔔 Benachrichtigungen an": Browser-Notification wenn erlaubt
+   Knopf "🔔 Drop-Alarm an": Browser-Notification wenn erlaubt
    (Notification.requestPermission), in der Android-WebView ohne
    Notification-API Fallback als In-App-Toast + gespeicherte Einstellung.
    Ereignisse: neue Chat-Antwort vom Inhaber, Bestell-Bestaetigung/
@@ -9523,7 +9526,7 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
   var enabled = false;
   try { enabled = localStorage.getItem(SETTING_KEY) === "1"; } catch (e) {}
   var store = { events: {}, productStates: {}, ownerSeen: {}, orders: {},
-                pendingDrop: 0, dropNotified: 0 };
+                pendingDrop: 0, dropNotified: 0, dropSoonNotified: 0, knownProducts: {}, productBaselineV2: false };
   try {
     var _s = JSON.parse(localStorage.getItem(SEEN_KEY) || "null");
     if (_s && typeof _s === "object") {
@@ -9533,6 +9536,9 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
       store.orders = _s.orders || {};
       store.pendingDrop = Number(_s.pendingDrop) || 0;
       store.dropNotified = Number(_s.dropNotified) || 0;
+      store.dropSoonNotified = Number(_s.dropSoonNotified) || 0;
+      store.knownProducts = _s.knownProducts || {};
+      store.productBaselineV2 = !!_s.productBaselineV2;
     }
   } catch (e) {}
   function saveStore() {
@@ -9549,6 +9555,7 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
     try { return localStorage.getItem("mocro64-secure-chat-id-v1") || ""; } catch (e) { return ""; }
   }
   function dropAtRaw() { return (window.MOCRO64_SHOP_RULES && window.MOCRO64_SHOP_RULES.dropAt) || ""; }
+  function dropInfo() { var r = window.MOCRO64_SHOP_RULES || {}; return { title: r.dropTitle || "Neuer Drop", message: r.dropMessage || "", alarm: r.dropAlarmEnabled !== false }; }
 
   /* ---------- Toast (immer) + Browser-Notification (wenn erlaubt) ---------- */
   var toastBox = null;
@@ -9600,8 +9607,8 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
   btn.id = "mocroNotifyBtn";
   function renderBtn() {
     btn.textContent = enabled
-      ? "🔔 Benachrichtigungen an ✅ (tippen zum Ausmachen)"
-      : "🔔 Benachrichtigungen an";
+      ? "🔔 Drop-Alarm an ✅ (tippen zum Ausmachen)"
+      : "🔔 Drop-Alarm an";
   }
   function resetBaselines() {
     ownerBaselineDone = false;
@@ -9614,7 +9621,7 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
     renderBtn();
     if (enabled) {
       resetBaselines();
-      if (hint) showToast("🔔 Benachrichtigungen an", hint);
+      if (hint) showToast("🔔 Drop-Alarm an", hint);
       setTimeout(tick, 300);
     } else {
       showToast("🔕 Benachrichtigungen aus", "Du bekommst keine Hinweise mehr.");
@@ -9739,6 +9746,24 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
     var notifyIds = [];
     try { notifyIds = JSON.parse(localStorage.getItem("mocro64_notify_v1") || "[]"); } catch (e) {}
     if (!Array.isArray(notifyIds)) notifyIds = [];
+    /* 🔔 Neues Produkt: Bestand einmal merken, danach neue verfügbare melden */
+    if (!store.productBaselineV2) {
+      products.forEach(function (p) { if (p && p.id) store.knownProducts[p.id] = productStatus(p); });
+      store.productBaselineV2 = true;
+      saveStore();
+    } else {
+      products.forEach(function (p) {
+        if (!p || !p.id) return;
+        var st = productStatus(p);
+        if (!(p.id in store.knownProducts) && st === "verfuegbar") {
+          notify("🔥 Neues Produkt: " + (p.name || p.id), "Jetzt im Shop bestellbar! 🛍️", "newprod:" + p.id);
+        } else if (store.knownProducts[p.id] && store.knownProducts[p.id] !== "verfuegbar" && st === "verfuegbar" && notifyIds.indexOf(p.id) < 0) {
+          notify("🔔 Wieder da: " + (p.name || p.id), "Jetzt wieder bestellbar! ✅", "backall:" + p.id + ":" + Math.floor(Date.now() / 60000));
+        }
+        store.knownProducts[p.id] = st;
+      });
+      saveStore();
+    }
     var relevant = products.filter(function (p) {
       return p && p.id && notifyIds.indexOf(p.id) >= 0;
     });
@@ -9795,10 +9820,17 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
     var raw = dropAtRaw();
     var target = raw ? Date.parse(raw) : NaN;
     if (!isFinite(target)) return;
+    var info = dropInfo();
+    if (!info.alarm) return;
     if (target > Date.now()) {
       if (store.pendingDrop !== target) {
         store.pendingDrop = target;
         saveStore();
+      }
+      if (target - Date.now() <= 15 * 60 * 1000 && store.dropSoonNotified !== target) {
+        store.dropSoonNotified = target;
+        saveStore();
+        notify("🔔 Drop bald: " + info.title, "In 15 Minuten ist es soweit! 🔥", "dropsoon:" + target);
       }
       return;
     }
@@ -9806,8 +9838,8 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
       store.dropNotified = target;
       store.pendingDrop = 0;
       saveStore();
-      notify("🔥 Neuer Drop ist da!",
-        "Der Countdown ist vorbei – schau ins Sortiment! 🛍️",
+      notify("🔥 " + info.title + " ist da!",
+        info.message || "Der Countdown ist vorbei – schau ins Sortiment! 🛍️",
         "drop:" + target);
     } else if (store.dropNotified !== target && store.pendingDrop !== target) {
       /* Drop war schon vorbei, als wir ihn zuerst sahen: kein Alarm */
@@ -9841,9 +9873,15 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
         if (data && Array.isArray(data.products)) handleProducts(data.products);
       }).catch(function () {});
   }
+  function checkBroadcast() {
+    var r = window.MOCRO64_SHOP_RULES || {};
+    if (!r.broadcastMessage || !r.broadcastAt) return;
+    notify("📣 Nachricht vom Inhaber", r.broadcastMessage, "broadcast:" + r.broadcastAt);
+  }
   function tick() {
     if (!enabled || !isAuthed()) return;
     checkDrop();
+    checkBroadcast();
     handleOrders();
     tickCount++;
     if (tickCount % 6 === 1) { pollSecure(); pollCatalog(); }
