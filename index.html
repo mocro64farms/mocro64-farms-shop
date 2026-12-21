@@ -3450,6 +3450,8 @@
           Bei der Abholung nennst du einfach deinen Abhol-Code.</span>
           <span class="anon-code">Dein Abhol-Code: <b id="pickupCode">M64-····</b></span>
         </div>
+        <div class="error" id="shopPauseNote" style="display:none">🚫 Shop pausiert – Bestellen ist gerade deaktiviert.</div>
+        <p class="howto" id="pickupHint" style="display:none"></p>
         <div class="fields">
           <label class="field">Abholdatum
             <input type="date" id="pickupDate" required />
@@ -3937,6 +3939,32 @@
     var font = parseFont(typeof s.fontStyle === "string" ? s.fontStyle : "");
 
     window.MOCRO64_DESIGN = { shopName: name, logoUrl: logo };
+    var shopClosed = s.shopClosed === true || s.shopClosed === "true" || s.shopClosed === 1;
+    var pickupFrom = cleanText(s.pickupFrom, 5);
+    var pickupTo = cleanText(s.pickupTo, 5);
+    if (!/^\d{2}:\d{2}$/.test(pickupFrom)) pickupFrom = "";
+    if (!/^\d{2}:\d{2}$/.test(pickupTo)) pickupTo = "";
+    window.MOCRO64_SHOP_RULES = { shopClosed: shopClosed, pickupFrom: pickupFrom, pickupTo: pickupTo, pickupLocation: cleanText(s.pickupLocation, 200) };
+    var pauseNote = document.getElementById("shopPauseNote");
+    if (pauseNote) pauseNote.style.display = shopClosed ? "block" : "none";
+    var pickupHint = document.getElementById("pickupHint");
+    if (pickupHint) {
+      if (pickupFrom || pickupTo) { pickupHint.style.display = "block"; pickupHint.textContent = "⏰ Abholzeiten: " + (pickupFrom || "…") + "–" + (pickupTo || "…") + " Uhr"; }
+      else pickupHint.style.display = "none";
+    }
+    var orderBtnEl = document.getElementById("anonOrderBtn");
+    if (orderBtnEl && shopClosed) { orderBtnEl.disabled = true; orderBtnEl.innerHTML = "🚫 Shop pausiert<small>Bestellen ist gerade deaktiviert</small>"; }
+    else if (orderBtnEl && orderBtnEl.disabled && orderBtnEl.textContent.indexOf("Shop pausiert") >= 0) {
+      orderBtnEl.disabled = false;
+      orderBtnEl.innerHTML = "📦 Jetzt bestellen<small>Nur mit Anmeldung · Zugang vom Inhaber · deine Bestellung geht direkt an den Inhaber</small>";
+    }
+    var pickupTimeEl = document.getElementById("pickupTime");
+    if (pickupTimeEl) {
+      if (pickupFrom) pickupTimeEl.min = pickupFrom; else pickupTimeEl.removeAttribute("min");
+      if (pickupTo) pickupTimeEl.max = pickupTo; else pickupTimeEl.removeAttribute("max");
+      if (pickupFrom && pickupTimeEl.value && pickupTimeEl.value < pickupFrom) pickupTimeEl.value = pickupFrom;
+      if (pickupTo && pickupTimeEl.value && pickupTimeEl.value > pickupTo) pickupTimeEl.value = pickupTo;
+    }
 
     /* Shop-Name */
     if (navBrandText) navBrandText.textContent = name || defaults.navText;
@@ -5287,6 +5315,10 @@
     if (!dateEl.value) problems.push("Bitte wähle ein Abholdatum.");
     else if (dateEl.value < iso) problems.push("Das Abholdatum liegt in der Vergangenheit. Bitte wähle ein neues Datum.");
     if (!timeEl.value) problems.push("Bitte wähle eine Abholuhrzeit.");
+    var rules = window.MOCRO64_SHOP_RULES || {};
+    if (rules.shopClosed) problems.push("🚫 Shop pausiert – Bestellen ist gerade deaktiviert.");
+    else if (timeEl.value && ((rules.pickupFrom && timeEl.value < rules.pickupFrom) || (rules.pickupTo && timeEl.value > rules.pickupTo)))
+      problems.push("⏰ Abholung nur von " + (rules.pickupFrom || "…") + " bis " + (rules.pickupTo || "…") + " Uhr möglich.");
     if (!ageEl.checked) problems.push("Bitte bestätige, dass du über 18 Jahre alt bist.");
     return problems;
   }
@@ -5525,7 +5557,8 @@
   var ordering = false;
   function setOrdering(busy) {
     ordering = busy;
-    orderBtn.disabled = busy;
+    var closedNow = !!(window.MOCRO64_SHOP_RULES && window.MOCRO64_SHOP_RULES.shopClosed);
+    orderBtn.disabled = busy || closedNow;
     orderBtn.innerHTML = busy
       ? "⏳ Bestellung wird gesendet …<small>Bitte kurz warten</small>"
       : orderBtnHtml;
@@ -6597,7 +6630,9 @@
         (info.code ? "Dein Abhol-Code: " + info.code + ". " : "") +
         (info.when ? "Abholung: " + info.when + ". " : "") +
         (info.total ? "Gesamt: " + info.total + " – Zahlung bei Abholung. " : "") +
-        "Du bist jetzt im 🔒 sicheren anonymen Chat – schreib hier einfach direkt weiter.";
+        "Du bist jetzt im 🔒 sicheren anonymen Chat – schreib hier einfach direkt weiter." +
+        ((window.MOCRO64_SHOP_RULES && window.MOCRO64_SHOP_RULES.pickupLocation)
+          ? " 📍 Abholort: " + window.MOCRO64_SHOP_RULES.pickupLocation : "");
       orderConfirmationEl.appendChild(text);
       orderConfirmationEl.hidden = false;
     }
