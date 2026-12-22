@@ -1,7 +1,7 @@
 {
-  "versionCode": 47,
-  "versionName": "1.46",
+  "versionCode": 48,
+  "versionName": "1.47",
   "apkUrl": "https://mocro64-farms-shop.pages.dev/mocro64-farms.apk",
   "url": "https://mocro64-farms-shop.pages.dev/mocro64-farms.apk",
-  "hinweis": "Fix: Shop wird wieder gezeigt, Support nur per Knopf, Zurück führt zum Shop."
+  "hinweis": "Fix: Support-Button klein ueber der Warenkorb-Leiste, verdeckt keine Preise/Knoepfe, im Chat aus."
 }

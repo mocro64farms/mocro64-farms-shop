@@ -12040,5 +12040,35 @@ try{var mo=new MutationObserver(sync);IDS.forEach(function(id){var el=document.g
 setInterval(sync,800);sync();
 })();
 </script>
+
+<style id="mocro147SupportFab">
+/* 1.47: Support-Button klein, fest ueber der Warenkorb-Leiste (74px hoch + Safe-Area), 12px Abstand */
+#supportFab{position:fixed!important;right:12px!important;left:auto!important;
+ bottom:calc(86px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))!important;
+ z-index:60!important;padding:7px 12px!important;min-height:36px!important;max-width:124px!important;
+ font-size:.82rem!important;line-height:1.1!important;border-width:1.5px!important;white-space:nowrap!important;
+ box-shadow:0 6px 18px rgba(0,0,0,.55)!important;opacity:.97;transition:padding .2s,max-width .2s,opacity .2s}
+#supportFab.mocro-mini{padding:7px 9px!important;max-width:46px!important;opacity:.92}
+/* Sicherer-Chat-Button darueber stapeln, kein Ueberlappen */
+#secureChatFab{bottom:calc(132px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))!important}
+/* Inhalt unten frei scrollen: nichts bleibt unter Button/Leiste verdeckt */
+body{padding-bottom:calc(196px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))!important}
+body.locked{padding-bottom:0!important}
+body.mocro-chat-open #supportFab{display:none!important}
+</style>
+<script id="mocro147SupportMini">
+(function(){"use strict";
+var fab=document.getElementById("supportFab");if(!fab)return;
+var full="🆘 Support",mini="🆘",lastY=window.scrollY||0,timer=null;
+function expand(){fab.classList.remove("mocro-mini");if(fab.textContent!==full)fab.textContent=full;}
+window.addEventListener("scroll",function(){
+ var y=window.scrollY||0;
+ if(Math.abs(y-lastY)>24){ /* beim Scrollen nur Icon, verdeckt fast nichts */
+   fab.classList.add("mocro-mini");if(fab.textContent!==mini)fab.textContent=mini;lastY=y;}
+ if(timer)clearTimeout(timer);timer=setTimeout(expand,1400);
+},{passive:true});
+fab.addEventListener("click",expand);
+})();
+</script>
 </body>
 </html>
