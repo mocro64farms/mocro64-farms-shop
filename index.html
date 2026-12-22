@@ -2437,9 +2437,37 @@
     margin:10px auto 0; max-width:430px; color:#d6d6d6;
     font-weight:600; font-size:.94rem; line-height:1.4;
   }
-  .guest-overlay{ z-index:85; }
+  /* Eigene Vollbild-Seite statt Fenster ueber der Anmeldung */
+  .guest-overlay{ z-index:95; align-items:stretch; justify-content:stretch;
+    background:#050505; backdrop-filter:none; -webkit-backdrop-filter:none; }
   body:not(.locked) > .guest-overlay{ display:none !important; }
-  .guest-overlay .quick-row{ margin:0; padding:10px 14px 2px; }
+  body.guest-chat-open > .login-overlay{ display:none !important; }
+  body.guest-chat-open .watermark{ display:none !important; }
+  .guest-overlay .chat-sheet{ width:100%; max-width:none; height:100vh; height:100dvh;
+    border:0; border-radius:0; animation:none; box-shadow:none; }
+  .guest-overlay .chat-head{ padding:calc(12px + env(safe-area-inset-top,0px)) 14px 10px; }
+  .guest-overlay .secure-info{ max-height:17dvh; overflow-y:auto; margin:10px 0 0;
+    padding:10px 12px; font-size:.95rem; line-height:1.4; }
+  .guest-overlay .secure-nick-row{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px; }
+  .guest-overlay .secure-restart-btn,.guest-overlay .secure-panic-btn{
+    flex:1 1 150px; width:auto; margin:0; min-height:46px; }
+  .guest-overlay .chat-status{ min-height:1.2em; margin:7px 2px 0; }
+  .guest-overlay .chat-messages{ flex:1 1 auto; min-height:110px; padding:14px; }
+  .guest-overlay .quick-row{ flex:0 0 auto; display:flex; flex-wrap:nowrap; gap:8px;
+    overflow-x:auto; margin:0; padding:9px 14px 4px; scrollbar-width:none; }
+  .guest-overlay .quick-row::-webkit-scrollbar{ display:none; }
+  .guest-overlay .quick-btn{ flex:0 0 auto; white-space:nowrap; }
+  .guest-overlay .chat-typing,.guest-overlay .chat-expire{ flex:0 0 auto; background:rgba(8,8,8,.97); }
+  .guest-overlay .chat-form{ flex:0 0 auto; position:sticky; bottom:0; }
+  .guest-back{ width:auto; min-width:104px; height:48px; padding:0 14px;
+    border-radius:12px; font-size:1rem; white-space:nowrap; }
+  @media (min-width:720px){
+    .guest-overlay{ padding:0; }
+    .guest-overlay .chat-sheet{ height:100dvh; border-radius:0; }
+    .guest-overlay .chat-head,.guest-overlay .chat-messages,
+    .guest-overlay .quick-row,.guest-overlay .chat-form{ padding-left:max(14px,calc((100vw - 680px)/2));
+      padding-right:max(14px,calc((100vw - 680px)/2)); }
+  }
   .guest-overlay .quick-btn{
     background:rgba(225,6,0,.16); border:1.5px solid rgba(255,42,31,.7);
     color:#ffffff; min-height:44px;
@@ -3426,6 +3454,26 @@ body *:not(input):not(textarea):not(select):not([contenteditable="true"]){-webki
 input,textarea,select,[contenteditable="true"]{-webkit-user-select:text !important;user-select:text !important;-webkit-touch-callout:default !important}
 img{-webkit-user-drag:none}
 </style>
+<style>
+/* Moderner sicherer Chat-Stil: dunkel, runde Blasen, klare Kopf-/Eingabezeile */
+#securePanel,#guestReqPanel,#supportPanel,#secureChatOverlay,#guestChatOverlay{background:#0e1621!important;color:#fff!important}
+#securePanel .chat-sheet,#guestReqPanel .chat-sheet,#secureChatOverlay .chat-sheet,#guestChatOverlay .chat-sheet{background:#0e1621!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+#securePanel .chat-head,#guestReqPanel .chat-head,#secureChatOverlay .chat-head,#guestChatOverlay .chat-head,#supportPanel>div:first-child{background:#17212b!important;border-bottom:1px solid rgba(255,255,255,.08)!important;padding:12px 14px!important;display:flex;align-items:center;gap:12px}
+#securePanel .chat-head::before,#guestReqPanel .chat-head::before,#secureChatOverlay .chat-head::before,#guestChatOverlay .chat-head::before{content:"🔒";width:42px;height:42px;flex:0 0 42px;border-radius:50%;background:#2b5278;display:flex;align-items:center;justify-content:center;font-size:20px}
+#securePanel .chat-head::after,#guestReqPanel .chat-head::after,#secureChatOverlay .chat-head::after,#guestChatOverlay .chat-head::after{content:"sicher verschlüsselt";font-size:12px;opacity:.75;margin-left:auto}
+#secureMsgs,#guestReqMsgs,#secureChatMessages,#guestChatMessages,#supportMsgs,#secureMsgs,#supportMsgs{background:#0e1621!important;padding:14px 12px 90px!important;overflow-y:auto!important}
+#secureMsgs .bubble,#guestReqMsgs .bubble,#secureChatMessages .bubble,#guestChatMessages .bubble,#supportMsgs>div,#secureMsgs .item{max-width:82%!important;width:fit-content!important;border-radius:18px!important;padding:9px 12px 7px!important;margin:5px 0!important;line-height:1.4!important;box-shadow:0 1px 2px rgba(0,0,0,.35)!important;overflow-wrap:anywhere!important}
+#secureMsgs .bubble.inhaber,#guestReqMsgs .bubble.inhaber,#secureChatMessages .bubble.inhaber,#guestChatMessages .bubble.inhaber{background:#182533!important;color:#fff!important;margin-right:auto!important;border-bottom-left-radius:6px!important}
+#secureMsgs .bubble.kunde,#guestReqMsgs .bubble.kunde,#secureChatMessages .bubble.kunde,#guestChatMessages .bubble.kunde{background:#2b5278!important;color:#fff!important;margin-left:auto!important;border-bottom-right-radius:6px!important}
+#secureMsgs .bubble small,#guestReqMsgs .bubble small,#secureChatMessages .bubble small,#guestChatMessages .bubble small{display:block;text-align:right;font-size:11px;opacity:.72;margin-top:3px}
+#securePanel .chat-row,#guestReqPanel .chat-row,#secureChatOverlay .chat-form,#guestChatOverlay .chat-form,#supportForm{background:#17212b!important;padding:10px!important;gap:8px!important;align-items:flex-end!important}
+#secureInput,#guestReqInput,#secureChatInput,#guestChatInput,#supportInput,#secureReplyInput{border-radius:999px!important;background:#242f3d!important;color:#fff!important;border:0!important;padding:13px 16px!important;font-size:16px!important;min-height:48px!important}
+#secureSend,#guestReqSend,#secureChatSend,#guestChatSend,#supportForm button,#secureReplyButton,#supportSend{border-radius:999px!important;background:#3390ec!important;color:#fff!important;border:0!important;min-width:52px!important;min-height:48px!important;font-weight:800!important}
+.quick-row,.guest-quick-row{display:flex!important;gap:8px!important;overflow-x:auto!important;flex-wrap:nowrap!important;padding:8px 10px!important;background:#0e1621!important;scrollbar-width:none}
+.quick-btn,.guest-quick,.quickbtn{flex:0 0 auto!important;border-radius:999px!important;background:#182533!important;color:#dbeafe!important;border:1px solid rgba(255,255,255,.14)!important;padding:8px 12px!important;font-size:13px!important}
+#securePinned,#guestReqPinned,#secureChatPinned,#guestChatPinned{background:#17212b!important;border:0!important;border-left:4px solid #3390ec!important;border-radius:12px!important}
+@media(max-width:520px){#secureMsgs .bubble,#guestReqMsgs .bubble{max-width:88%!important}#securePanel .chat-head::after,#guestReqPanel .chat-head::after{display:none}}
+</style>
 </head>
 <body class="locked">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -3658,7 +3706,8 @@ img{-webkit-user-drag:none}
       <div class="discount-row" id="birthdayRow"><span id="birthdayLabel"></span><span id="birthdayAmount"></span></div>
       <div class="total-row"><span>Gesamt</span><span class="amount" id="cartTotal">0 €</span></div>
       <p class="pay-note">Kein Versand – nur Abholung. Bezahlt wird bei der Abholung.</p>
-      <p class="cart-saved-note">💾 Dein Warenkorb bleibt auf diesem Handy gespeichert – auch wenn du die Seite schließt und später wiederkommst.</p>
+      <p class="cart-saved-note">💾 Dein Warenkorb bleibt auf diesem Handy gespeichert. Nach Anmeldung sieht der Inhaber angefangene Warenkörbe (Produkte/Summe/Zeit), damit er helfen kann. Löschen geht hier jederzeit.</p>
+      <button type="button" id="cartDeleteBtn" class="feat-btn">🗑️ Warenkorb löschen</button>
     </div>
   </section>
 
@@ -3791,6 +3840,9 @@ img{-webkit-user-drag:none}
       <p class="chat-status" id="secureChatStatus" role="status"></p>
     </div>
 
+    <div id="secureChatCodeBox" hidden style="padding:18px"><h3>🔒 Chat-Code eingeben</h3><p>Bitte deinen Chat-Code eingeben, um den echten Chat zu öffnen.</p><form id="secureChatCodeForm"><input type="password" id="secureChatCodeInput" autocomplete="off" placeholder="Chat-Code" style="width:100%;padding:14px;font-size:18px"><button type="submit" class="chat-send" style="width:100%;margin-top:10px">🔒 Chat öffnen</button></form><p id="secureChatCodeError" role="alert"></p></div>
+    <div id="secureChatPinned" hidden style="padding:12px;border:2px solid #ffd60a;border-radius:14px;margin:8px"></div>
+    <div id="secureChatReplyQuote" hidden style="padding:10px;border-left:4px solid #ffd60a;margin:8px"></div>
     <div class="chat-messages" id="secureChatMessages" aria-live="polite" aria-label="Nachrichtenverlauf im sicheren Chat"></div>
 
     <div class="chat-order-confirmation" id="secureChatOrderConfirmation" role="status" hidden></div>
@@ -3864,18 +3916,19 @@ img{-webkit-user-drag:none}
       <p class="lock-kicker">🔐 Geschützter Bereich</p>
     </div>
     <p class="lock-welcome" id="lockWelcome" hidden></p>
-    <p class="lock-hint" id="loginHint">Zugang nur mit Passwort – dein Passwort bekommst du vom Inhaber.</p>
+    <p class="lock-hint" id="loginHint">🎲 Zufalls-Code eingeben – du bekommst ihn vom Inhaber im Zugang-Chat. Code gilt nur 1x.</p>
     <p class="lock-status" id="lockStatus" role="status"></p>
     <form class="login-form" id="loginForm" novalidate>
-      <label class="field">Passwort
-        <input type="password" id="loginPassword" autocomplete="current-password" required />
+      <label class="field"><span id="loginFieldLabel">🎲 Zufalls-Code</span>
+        <input type="text" id="loginPassword" autocomplete="one-time-code" required placeholder="Code vom Inhaber" />
       </label>
+      <button type="button" id="loginModeToggle" class="lock-guest-btn">🔑 Mit Passwort anmelden (Rückfall)</button>
       <div class="login-error" id="loginError" role="alert"></div>
       <button type="submit" class="login-submit" id="loginSubmit">Anmelden</button>
       <p class="login-note">Keine Registrierung auf dieser Seite – dein Zugang wird vom Inhaber erstellt.</p>
     </form>
     <button type="button" class="lock-guest-btn" id="guestRequestBtn" aria-haspopup="dialog">🔒 Zugang anfragen</button>
-    <p class="lock-guest-note">Anonym und verschlüsselt schreiben – ohne Passwort bleibt der Zugang gesperrt. 🛡️ IP-Kontrolle: Max. 2 Zugang-Chats pro IP, danach wird die IP für den Zugang-Chat gesperrt.</p>
+    <p class="lock-guest-note">Keinen Code? Zugang anfragen – der Inhaber schickt dir hier einen Zufalls-Code. 🛡️ IP-Kontrolle: Max. 2 Zugang-Chats pro IP, danach wird die IP für den Zugang-Chat gesperrt.</p>
     <p class="lock-age"><span class="age-badge" aria-hidden="true">18+</span>
       <span>Nur für Erwachsene ab 18 Jahren.</span></p>
   </div>
@@ -3893,9 +3946,9 @@ img{-webkit-user-drag:none}
           <h2 id="guestChatTitle">🔑 Zugang anfragen</h2>
           <p id="guestChatHint">Anonym und Ende-zu-Ende verschlüsselt. Nur du und der Inhaber können die Nachrichten lesen.</p>
         </div>
-        <button type="button" class="chat-close" id="guestChatClose" aria-label="Zugang-Anfrage schließen">✕</button>
+        <button type="button" class="chat-close guest-back" id="guestChatClose" aria-label="Zurück zur Anmeldung">← Zurück</button>
       </div>
-      <p class="secure-info">So geht es: Schreib kurz, dass du Zugang möchtest. Der Inhaber prüft deine Anfrage und kann dir hier ein Passwort geben. Ohne Passwort bleibt der Zugang gesperrt. 👁️ Antworten vom Inhaber erst antippen zum Anzeigen, danach 90 Sekunden sichtbar – ein Passwort bitte merken! 🚫 Keine Links. Verlauf leert sich beim Schließen. Nachrichten werden nach 24 Std. gelöscht. 🛡️ Max. 2 Zugang-Chats pro IP – ein weiterer Chat sperrt die IP für den Zugang-Chat (Anmeldung bleibt möglich).</p>
+      <p class="secure-info">So geht es: Schreib kurz, dass du Zugang möchtest. Der Inhaber prüft deine Anfrage und kann dir hier einen 🎲 Zufalls-Code geben. Code gilt 30 Minuten und nur 1x. 👁️ Antworten vom Inhaber erst antippen zum Anzeigen, danach 90 Sekunden sichtbar – Code merken! 🚫 Keine Links. Verlauf leert sich beim Schließen. Nachrichten werden nach 24 Std. gelöscht. 🛡️ Max. 2 Zugang-Chats pro IP – ein weiterer Chat sperrt die IP für den Zugang-Chat (Anmeldung bleibt möglich).</p>
       <div class="secure-nick-row">
         <span class="secure-nick-label">Du schreibst als</span>
         <span class="secure-nick" id="guestChatNickname">🔑 Zugang-Anfrage ····</span>
@@ -3913,6 +3966,8 @@ img{-webkit-user-drag:none}
       <p class="chat-status" id="guestChatStatus" role="status"></p>
     </div>
 
+    <div id="guestChatPinned" hidden style="padding:12px;border:2px solid #ffd60a;border-radius:14px;margin:8px"></div>
+    <div id="guestChatReplyQuote" hidden style="padding:10px;border-left:4px solid #ffd60a;margin:8px"></div>
     <div class="chat-messages" id="guestChatMessages" aria-live="polite" aria-label="Nachrichtenverlauf der Zugang-Anfrage"></div>
 
     <div class="quick-row" id="guestQuickRow">
@@ -4266,10 +4321,12 @@ img{-webkit-user-drag:none}
     var pickupTo = cleanText(s.pickupTo, 5);
     if (!/^\d{2}:\d{2}$/.test(pickupFrom)) pickupFrom = "";
     if (!/^\d{2}:\d{2}$/.test(pickupTo)) pickupTo = "";
+    var _planned=(Array.isArray(s.plannedDrops)?s.plannedDrops:[]).filter(function(d){return d&&d.enabled!==false&&d.at&&new Date(d.at).getTime()>Date.now()-15*60*1000;}).sort(function(a,b){return new Date(a.at)-new Date(b.at);});
+    var _nextDrop=_planned[0]||null;
     window.MOCRO64_SHOP_RULES = { bannerText: banner, shopClosed: shopClosed, pickupFrom: pickupFrom, pickupTo: pickupTo, pickupLocation: cleanText(s.pickupLocation, 200),
       discountCode: cleanText(s.discountCode, 40), discountEnabled: s.discountEnabled !== false,
       discountPercent: (isFinite(Number(s.discountPercent)) && Number(s.discountPercent) > 0 && Number(s.discountPercent) <= 90) ? Number(s.discountPercent) : 0,
-      dropAt: cleanText(s.dropAt, 40), dropTitle: cleanText(s.dropTitle, 60), dropMessage: cleanText(s.dropMessage, 160), dropAlarmEnabled: s.dropAlarmEnabled !== false,
+      dropAt: _nextDrop?cleanText(_nextDrop.at,40):cleanText(s.dropAt, 40), dropTitle: _nextDrop?cleanText(_nextDrop.title,60):cleanText(s.dropTitle, 60), dropMessage: _nextDrop?cleanText(_nextDrop.message,160):cleanText(s.dropMessage, 160), dropAlarmEnabled: _nextDrop?_nextDrop.alarm!==false:s.dropAlarmEnabled !== false, plannedDrops: Array.isArray(s.plannedDrops)?s.plannedDrops.slice(0,50):[],
       customerNames: Array.isArray(s.customerNames) ? s.customerNames.map(function(u){ return cleanText(u, 60); }).filter(Boolean).slice(0, 500)
         : (typeof s.customerNames === "string" ? s.customerNames.split(",").map(function(u){ return cleanText(u, 60); }).filter(Boolean) : []),
       vipUsers: Array.isArray(s.vipUsers) ? s.vipUsers.map(function(u){ return cleanText(u, 60); }).filter(Boolean)
@@ -4282,12 +4339,14 @@ img{-webkit-user-drag:none}
       vipMessage: cleanText(s.vipMessage, 300), broadcastMessage: cleanText(s.broadcastMessage, 300), broadcastAt: Number(s.broadcastAt) || 0, dailyColorEnabled: s.dailyColorEnabled !== false,
       vipEntryCode: cleanText(s.vipEntryCode, 60),
       pickupSlots: Array.isArray(s.pickupSlots) ? s.pickupSlots.slice(0, 200) : [],
-      fakeChatCodeHash: cleanText(s.fakeChatCodeHash, 128),
+      fakeChatCodeHash: cleanText(s.fakeChatCodeHash, 128), chatCodeHash: cleanText(s.chatCodeHash,128),
+      chatOpen10Min: !!s.chatOpen10Min, hourlyChatCodeEnabled: !!s.hourlyChatCodeEnabled, chatCodeWrongDelete: !!s.chatCodeWrongDelete,
+      supportEnabled: s.supportEnabled !== false, lowStockThreshold: Number(s.lowStockThreshold)>0?Number(s.lowStockThreshold):25, nightShopMode:["auto","on","off"].indexOf(s.nightShopMode)>=0?s.nightShopMode:"auto", rankingEnabled:s.rankingEnabled===true, customerChatCodeHashes: (s.customerChatCodeHashes&&typeof s.customerChatCodeHashes==="object"&&!Array.isArray(s.customerChatCodeHashes))?s.customerChatCodeHashes:{},
       /* Hash lokal merken, damit Tarnung auch vor dem naechsten Settings-Laden greift. */
       _fakeHashCache: (function(){ try{ var h=cleanText(s.fakeChatCodeHash,128); if(h)localStorage.setItem('mocro64-fake-hash-v1',h); else localStorage.removeItem('mocro64-fake-hash-v1'); }catch(e){} return ''; })(),
       activeDevices: (s.activeDevices && typeof s.activeDevices === "object" && !Array.isArray(s.activeDevices)) ? s.activeDevices : {},
       autoLogoutMinutes: (s.autoLogoutMinutes === undefined || s.autoLogoutMinutes === null || s.autoLogoutMinutes === "" || typeof s.autoLogoutMinutes === "boolean" || !isFinite(Number(s.autoLogoutMinutes)) || Number(s.autoLogoutMinutes) < 0) ? 5 : Math.min(1440, Number(s.autoLogoutMinutes)),
-      vpnBlock: s.vpnBlock === true || s.vpnBlock === "true" || s.vpnBlock === 1 || s.vpnBlock === "1",
+      vpnBlock: !(s.vpnBlock === false || s.vpnBlock === "false" || s.vpnBlock === 0 || s.vpnBlock === "0"), deviceBlockUnknown: !!s.deviceBlockUnknown, copyAlarmEnabled: s.copyAlarmEnabled !== false,
       deOnly: s.deOnly === true || s.deOnly === "true" || s.deOnly === 1 || s.deOnly === "1",
       emergencyLock: s.emergencyLock === true || s.emergencyLock === "true" || s.emergencyLock === 1 || s.emergencyLock === "1",
       friendCode: cleanText(s.friendCode, 40),
@@ -4768,12 +4827,25 @@ img{-webkit-user-drag:none}
   }
   function registerDevice() {
     if (!token || !username) return Promise.resolve(false);
-    deviceAlarmSent = false;
-    deviceRegisteredAt = Date.now();
-    storageSet(DEVICE_AT_KEY, String(deviceRegisteredAt));
-    return authApi("/chat/send", { token: token, text: "🔐GERAET:" + deviceId })
-      .then(function () { return true; })
-      .catch(function () { return false; });
+    var checkedToken = token;
+    return Promise.all([
+      authApi("/chat/list", { token: checkedToken }).catch(function(){return null;}),
+      fetch(AUTH_BASE + "/settings", {cache:"no-store",credentials:"omit",headers:{Authorization:"Bearer "+checkedToken}}).then(function(r){return r.json();}).catch(function(){return null;})
+    ]).then(function(res){
+      if (token !== checkedToken) return false;
+      var marker = latestDeviceMarker(res[0] && res[0].data && res[0].data.messages);
+      var settings = res[1] && res[1].settings || {};
+      if (marker && marker.deviceId !== deviceId && marker.deviceId !== "ABGEMELDET" && settings.deviceBlockUnknown) {
+        authApi("/chat/send",{token:checkedToken,text:"🚨GERAETEWECHSEL:"+deviceId}).catch(function(){});
+        forcedDeviceLogout();
+        return false;
+      }
+      deviceAlarmSent = false;
+      deviceRegisteredAt = Date.now();
+      storageSet(DEVICE_AT_KEY, String(deviceRegisteredAt));
+      return authApi("/chat/send", { token: checkedToken, text: "🔐GERAET:" + deviceId })
+        .then(function () { return true; }).catch(function () { return false; });
+    });
   }
   function sendLoginMarker() {
     if (!token) return;
@@ -4997,7 +5069,19 @@ img{-webkit-user-drag:none}
   function isNotFoundLogin(status, m) {
     return status === 404 || /404|nicht gefunden|not found/i.test(String(m || ""));
   }
+  var loginModeCode = true;
+  var loginModeToggle = document.getElementById("loginModeToggle");
+  if (loginModeToggle) loginModeToggle.addEventListener("click", function () {
+    loginModeCode = !loginModeCode;
+    document.getElementById("loginFieldLabel").textContent = loginModeCode ? "🎲 Zufalls-Code" : "Passwort";
+    passInput.type = loginModeCode ? "text" : "password";
+    passInput.placeholder = loginModeCode ? "Code vom Inhaber" : "Passwort";
+    loginModeToggle.textContent = loginModeCode ? "🔑 Mit Passwort anmelden (Rückfall)" : "🎲 Mit Zufalls-Code anmelden";
+    document.getElementById("loginHint").textContent = loginModeCode ? "🎲 Zufalls-Code eingeben – du bekommst ihn vom Inhaber im Zugang-Chat. Code gilt nur 1x." : "Zugang nur mit Passwort – dein Passwort bekommst du vom Inhaber.";
+    passInput.value = ""; passInput.focus();
+  });
   function loginWithPasswordOnly(pass) {
+    if (loginModeCode) return authApi("/auth/login-code", { code: pass });
     return authApi("/auth/login-password", { password: pass }).then(function (res) {
       if (res && res.ok && res.data && res.data.ok === true) return res;
       var m = (res && res.data && typeof res.data.error === "string") ? res.data.error : "";
@@ -5038,7 +5122,7 @@ img{-webkit-user-drag:none}
     if (loggingIn || checking) return;
     var pass = passInput ? passInput.value : "";
     if (!pass) {
-      showLoginError("Bitte Passwort eingeben.");
+      showLoginError(loginModeCode ? "Bitte Zufalls-Code eingeben." : "Bitte Passwort eingeben.");
       if (passInput) passInput.focus();
       return;
     }
@@ -5056,7 +5140,7 @@ img{-webkit-user-drag:none}
           var action = pendingAction;
           pendingAction = null;
           if (passInput) passInput.value = "";
-          password = pass;
+          password = data.codeLogin ? String(data.username) : pass;
           storageSet(PASS_KEY, password);
           setSession(String(data.token),
             String(data.username), "login", true);
@@ -5077,7 +5161,7 @@ img{-webkit-user-drag:none}
         } else if (res.status === 403) {
           showLoginError("🔒 Zugang gesperrt – bitte später nochmal versuchen oder den Inhaber kontaktieren.");
         } else if (res.status === 401) {
-          showLoginError("Passwort falsch.");
+          showLoginError(loginModeCode ? "Code falsch oder abgelaufen." : "Passwort falsch.");
         } else {
           showLoginError("Anmelden ging gerade nicht – bitte gleich nochmal versuchen.");
         }
@@ -5254,7 +5338,7 @@ img{-webkit-user-drag:none}
   var VPN_CACHE_MS = 10 * 60 * 1000;
   var VPN_PERIOD_MS = 5 * 60 * 1000;
   var autoLogoutMinutes = 5;
-  var vpnBlock = false;
+  var vpnBlock = true;
   var deOnly = false;
   var emergencyLock = false;
   var emergencyTimer = null;
@@ -5496,7 +5580,7 @@ img{-webkit-user-drag:none}
   function settingsChanged(s) {
     s = (s && typeof s === "object") ? s : {};
     autoLogoutMinutes = parseAutoLogoutMinutes(s.autoLogoutMinutes);
-    vpnBlock = parseBoolSetting(s.vpnBlock);
+    vpnBlock = !(s.vpnBlock === false || s.vpnBlock === "false" || s.vpnBlock === 0 || s.vpnBlock === "0");
     deOnly = parseBoolSetting(s.deOnly);
     emergencyLock = parseBoolSetting(s.emergencyLock);
     manageEmergencyTimer();
@@ -5718,7 +5802,7 @@ img{-webkit-user-drag:none}
       if(assigned) tiers.forEach(function(t){ if(t.key===assigned) cur=t; });
       if(cur&&cur.percent>0&&cur.percent<=90){ _levelPct=cur.percent; _levelLabel=cur.label; }
     })();
-    var _vipPct=Math.max(rules.vipDiscountPercent||0,_levelPct);
+    var _vipPct=Math.max(rules.vipDiscountPercent||0,_levelPct,window.__mocroVipEventDiscount||0);
     if ((mocroIsVip()||_levelPct>0) && _vipPct > 0) {
       out.vip = { percent: _vipPct, amount: Math.round(sub * _vipPct) / 100 };
       if(_levelPct>= (rules.vipDiscountPercent||0) && _levelPct>0) out.vipLevel={percent:_levelPct,label:_levelLabel};
@@ -6122,8 +6206,8 @@ img{-webkit-user-drag:none}
       if (stock!==null) {
         if (stock===0) {
           stockHtml = '<p class="stock-badge stock-zero">📦 Noch 0 g da</p>';
-        } else if (stock<=25) {
-          stockHtml = '<p class="stock-badge stock-low">📦 Nur noch ' +
+        } else if (stock<=((window.MOCRO64_SHOP_RULES&&window.MOCRO64_SHOP_RULES.lowStockThreshold)||25)) {
+          stockHtml = '<p class="stock-badge stock-low">🔥 Nur noch wenige Stück – nur noch ' +
             formatGrams(stock) + ' g da!</p>';
         } else {
           stockHtml = '<p class="stock-badge stock-ok">📦 Noch ' +
@@ -7242,6 +7326,7 @@ img{-webkit-user-drag:none}
   var fakeForm = document.getElementById("fakeChatForm");
   var fakeInput = document.getElementById("fakeChatInput");
   var fakeUnlocked = false;
+  var chatCodeUnlocked = false, chatOpenTimer = null;
   var fakeReplyIdx = 0;
   var passPromptEl = document.getElementById("secureChatPassPrompt");
   var passForm = document.getElementById("secureChatPassForm");
@@ -7259,7 +7344,8 @@ img{-webkit-user-drag:none}
   var input = document.getElementById("secureChatInput");
   var typingEl = document.getElementById("secureChatTyping");
   var expireEl = document.getElementById("secureChatExpire");
-  var chatMeta = { readByOwnerAt: 0, typingOwnerAt: 0 };
+  var chatMeta = { readByOwnerAt: 0, typingOwnerAt: 0, pinned: null, chatBlocked: false };
+  var replyQuote = null;
   var lastTypingSent = 0;
   var countEl = document.getElementById("secureChatCount");
   var sendBtn = document.getElementById("secureChatSend");
@@ -7881,9 +7967,12 @@ img{-webkit-user-drag:none}
       }).then(function (plainBuf) {
         var plain = new TextDecoder().decode(plainBuf);
         var voice = parseVoiceMessage(plain);
+        var replyObj = null; try { var ro=JSON.parse(plain); if(ro&&ro.t==="reply")replyObj=ro; } catch(e) {}
         if (voice) {
           base.voice = voice;
           base.text = "🗣️ Sprachnachricht";
+        } else if (replyObj) {
+          base.text = String(replyObj.text||"").slice(0,2000); base.quote = replyObj.quote || null;
         } else {
           base.text = plain.slice(0, 2000);
         }
@@ -7962,12 +8051,36 @@ img{-webkit-user-drag:none}
     }
     return out;
   }
+  function renderReplyQuote() {
+    var box = document.getElementById(messagesEl.id.replace("Messages","ReplyQuote"));
+    if (!box) return;
+    if (!replyQuote) { box.hidden = true; box.innerHTML = ""; return; }
+    box.hidden = false; box.textContent = "";
+    var span=document.createElement("span"); span.textContent="↩️ Antwort auf "+(replyQuote.from||"")+": "+String(replyQuote.text||"").slice(0,160)+" ";
+    var btn=document.createElement("button"); btn.type="button"; btn.textContent="✖️ Weg";
+    btn.addEventListener("click",function(){replyQuote=null;renderReplyQuote();});
+    box.appendChild(span); box.appendChild(btn);
+  }
+  function renderPinned() {
+    var box = document.getElementById(messagesEl.id.replace("Messages","Pinned"));
+    if (!box) return;
+    if (!chatMeta.pinned || !chatMeta.pinned.cipher || !sharedKey) { box.hidden=true; box.innerHTML=""; return; }
+    decryptMessage(chatMeta.pinned).then(function(m){
+      if (!chatMeta.pinned) return;
+      box.hidden=false; box.textContent="📌 Angepinnt: "+(m.unreadable?"🔒 Nachricht":m.text);
+    }).catch(function(){box.hidden=true;});
+  }
   function applyChatMeta(data) {
     if (!data) return;
     var changed = false;
     if (Number(data.readByOwnerAt||0) !== chatMeta.readByOwnerAt) { chatMeta.readByOwnerAt = Number(data.readByOwnerAt||0); changed = true; }
     chatMeta.typingOwnerAt = Number(data.typingOwnerAt||0);
+    if ("pinned" in data) { var oldPin=chatMeta.pinned&&chatMeta.pinned.id; chatMeta.pinned=data.pinned||null; if(oldPin!==(chatMeta.pinned&&chatMeta.pinned.id))changed=true; }
+    if ("chatBlocked" in data) { if(chatMeta.chatBlocked!==!!data.chatBlocked)changed=true; chatMeta.chatBlocked=!!data.chatBlocked; }
     if (typingEl) typingEl.hidden = !(chatMeta.typingOwnerAt > Date.now() - 6000);
+    renderPinned();
+    if (chatMeta.chatBlocked) setStatus("Nachricht konnte nicht gesendet werden.", "warn");
+    updateSendState();
     if (changed && typeof renderMessages === "function") renderMessages(false);
   }
   function messageNode(msg) {
@@ -8004,7 +8117,8 @@ img{-webkit-user-drag:none}
       audio.src = "data:" + msg.voice.mime + ";base64," + msg.voice.data;
       bubble.appendChild(audio);
     } else {
-      bubble.textContent = String(msg.text == null ? "" : msg.text);
+      if (msg.quote) { var q=document.createElement("div"); q.style.cssText="border-left:4px solid #ffd60a;padding:6px 8px;margin-bottom:8px;opacity:.92"; q.textContent="↩️ Antwort auf "+(msg.quote.from||"")+": "+String(msg.quote.text||"").slice(0,160); bubble.appendChild(q); }
+      bubble.appendChild(document.createTextNode(String(msg.text == null ? "" : msg.text)));
     }
     wrap.appendChild(bubble);
     var metaText = "";
@@ -8025,6 +8139,7 @@ img{-webkit-user-drag:none}
       retry.setAttribute("data-secure-retry-id", String(msg.localId));
       wrap.appendChild(retry);
     }
+    if (!msg.unreadable && msg.id) { var rb=document.createElement("button"); rb.type="button"; rb.className="chat-retry"; rb.textContent="↩️ Antworten"; rb.setAttribute("data-chat-reply",msg.id); wrap.appendChild(rb); }
     return wrap;
   }
   function secureTsMs(ts) {
@@ -8142,7 +8257,7 @@ img{-webkit-user-drag:none}
         applyChatMeta(data);
         signature = valid.map(function (m) {
           return (m.from || "") + ":" + (m.ts || "") + ":" + m.cipher.length + ":" + (m.expiresAt || "");
-        }).join("|") + "#" + chatMeta.readByOwnerAt;
+        }).join("|") + "#" + chatMeta.readByOwnerAt + "#" + (chatMeta.pinned?chatMeta.pinned.id:"") + "#" + chatMeta.chatBlocked;
         return Promise.all(valid.map(decryptMessage));
       })
       .then(function (decrypted) {
@@ -8221,7 +8336,7 @@ img{-webkit-user-drag:none}
   /* ---------- Senden ---------- */
   function updateSendState() {
     var cooling = Date.now() < cooldownUntil;
-    sendBtn.disabled = sending || restarting || cooling ||
+    sendBtn.disabled = sending || restarting || cooling || chatMeta.chatBlocked ||
       !knownPassword() ||
       ownerState !== "ready" || input.value.trim() === "";
     sendBtn.textContent = sending ? "Senden …" : "Senden";
@@ -8246,6 +8361,7 @@ img{-webkit-user-drag:none}
       : String(text || "").trim().slice(0, MAX_LEN);
     if (!isVoice && hasChatLink(plain)) { setStatus(LINK_MSG, "warn"); return; }
     if (!knownPassword()) { renderNickname(); if (passInputEl) passInputEl.focus(); return; }
+    if (chatMeta.chatBlocked) { setStatus("Nachricht konnte nicht gesendet werden.", "warn"); return; }
     if (!plain || sending || restarting || !identity || !authToken()) return;
     if (ownerState !== "ready" || !sharedKey) {
       setStatus(ownerState === "setup"
@@ -8270,7 +8386,9 @@ img{-webkit-user-drag:none}
     renderMessages(true);
     updateSendState();
 
-    encryptText(plain).then(function (enc) {
+    var plainToSend = (!existingLocal || !existingLocal.voice) && replyQuote ? JSON.stringify({t:"reply",text:plain,quote:replyQuote}) : plain;
+    if (replyQuote) local.quote = replyQuote;
+    encryptText(plainToSend).then(function (enc) {
       return secureApi("/secure/send", {
         token: authToken(),
         chatId: identity.chatId,
@@ -8284,7 +8402,7 @@ img{-webkit-user-drag:none}
       });
     }).then(function (data) {
       if (version !== identityVersion) return true;
-      applyChatMeta(data);
+      applyChatMeta(data); replyQuote=null; renderReplyQuote();
       if (data && data.expiresAt) local.expiresAt = data.expiresAt;
       if (data && data.ts) local.ts = data.ts;
       local.state = "sent";
@@ -8347,6 +8465,13 @@ img{-webkit-user-drag:none}
     var reveal = e.target.closest
       ? e.target.closest("[data-secure-reveal]") : null;
     if (reveal) { revealMessage(reveal.getAttribute("data-secure-reveal")); return; }
+    var replyBtn = e.target.closest ? e.target.closest("[data-chat-reply]") : null;
+    if (replyBtn) {
+      var rid = replyBtn.getAttribute("data-chat-reply");
+      var found = serverMessages.concat(localMessages).filter(function(m){return String(m.id||m.msgId||"")===rid;})[0];
+      if (found) { replyQuote={id:rid,from:found.from==="inhaber"?"Inhaber":(typeof chatNickname==="function"?chatNickname():"Gast"),text:String(found.text||"").slice(0,160)}; renderReplyQuote(); input.focus(); }
+      return;
+    }
     var btn = e.target.closest
       ? e.target.closest("[data-secure-retry-id]") : null;
     if (!btn) return;
@@ -8746,9 +8871,73 @@ img{-webkit-user-drag:none}
       }, 900);
     });
   });
+
+  function chatRules() { return window.MOCRO64_SHOP_RULES || {}; }
+  function ownChatCodeSet() {
+    var user = (window.MOCRO64_AUTH && window.MOCRO64_AUTH.getUsername) ? window.MOCRO64_AUTH.getUsername() : "";
+    var map = chatRules().customerChatCodeHashes || {};
+    return /^[0-9a-f]{64}$/i.test(String(map[String(user).trim().toLowerCase()] || ""));
+  }
+  function chatCodeRequired() {
+    var r = chatRules();
+    return ownChatCodeSet() || /^[0-9a-f]{64}$/i.test(String(r.chatCodeHash || "")) || !!r.hourlyChatCodeEnabled;
+  }
+  function showChatCodeBox(show) {
+    var box=document.getElementById("secureChatCodeBox");
+    if(box)box.hidden=!show;
+    messagesEl.style.display=show?"none":"";
+    if(form)form.style.display=show?"none":"";
+    var qr=document.getElementById("quickRow"); if(qr)qr.style.display=show?"none":"";
+    if(show)setTimeout(function(){var i=document.getElementById("secureChatCodeInput");if(i)i.focus();},80);
+  }
+  function startChat10MinTimer() {
+    if(chatOpenTimer)clearTimeout(chatOpenTimer);
+    if(!chatRules().chatOpen10Min)return;
+    chatOpenTimer=setTimeout(function(){
+      if(!isOpen)return;
+      closeSecureChat(false);
+      setTimeout(function(){ /* Hinweis nach Schliessen nicht im Chat */ },0);
+    },10*60*1000);
+  }
+  function checkChatCode(code) {
+    code=String(code||"").trim(); if(!code)return Promise.resolve(false);
+    var r=chatRules(), checks=[];
+    if(/^[0-9a-f]{64}$/i.test(String(r.chatCodeHash||""))) {
+      checks.push(sha256Hex(code).then(function(h){return h===String(r.chatCodeHash).toLowerCase();}).catch(function(){return false;}));
+    }
+    // Eigener Kunden-Code + Stunden-Code: Server prüft Hash/Zeitfenster.
+    checks.push(secureApi("/secure/code-check",{token:authToken(),code:code}).then(function(d){return !!(d&&d.valid);}).catch(function(){return false;}));
+    return Promise.all(checks).then(function(a){return a.some(Boolean);});
+  }
+  var chatCodeForm=document.getElementById("secureChatCodeForm");
+  if(chatCodeForm)chatCodeForm.addEventListener("submit",function(e){
+    e.preventDefault();
+    var inputEl=document.getElementById("secureChatCodeInput"), err=document.getElementById("secureChatCodeError");
+    var code=inputEl?inputEl.value.trim():"";
+    checkChatCode(code).then(function(ok){
+      if(ok){
+        chatCodeUnlocked=true; if(inputEl)inputEl.value=""; if(err)err.textContent="";
+        showChatCodeBox(false); renderMessages(true); refresh(true); startPolling(); startChat10MinTimer(); input.focus();
+      } else {
+        if(err)err.textContent="❌ Code falsch.";
+        if(inputEl)inputEl.value="";
+        if(chatRules().chatCodeWrongDelete){
+          if(err)err.textContent="❌ Code falsch. Lokaler Chat-Verlauf wurde gelöscht und neu gestartet.";
+          panicSecureChat();
+          showChatCodeBox(true);
+        }
+      }
+    });
+  });
   function openSecureChat(focusInput) {
     if (fakeGateActive() && !fakeUnlocked) { openFakeChat(); return; }
     isOpen = true;
+    if (chatCodeRequired() && !chatCodeUnlocked) {
+      overlay.classList.add("open"); document.body.style.overflow="hidden";
+      confirmEl.hidden=true; swapWatermarkToGuest(); renderNickname(); showChatCodeBox(true);
+      setStatus("🔒 Bitte Chat-Code eingeben.", "warn"); return;
+    }
+    showChatCodeBox(false);
     overlay.classList.add("open");
     document.body.style.overflow = "hidden";
     confirmEl.hidden = true;
@@ -8760,7 +8949,7 @@ img{-webkit-user-drag:none}
         "dann steht es als Chat-Name statt „Gast“.", "warn");
     } else if (ownerState !== "ready") setStatus("Sicherer Chat wird geladen …");
     refresh(true);
-    startPolling();
+    startPolling(); startChat10MinTimer();
     if (focusInput !== false) {
       setTimeout(function () {
         if (!knownPassword() && passInputEl) passInputEl.focus();
@@ -8826,6 +9015,7 @@ img{-webkit-user-drag:none}
   window.MOCRO64_SECURE_CHAT = { openAfterOrder: openSecureChatAfterOrder,
     sendText: function (text) {
       if (hasChatLink(text)) { setStatus(LINK_MSG, "warn"); return Promise.resolve(false); }
+      if (chatCodeRequired() && !chatCodeUnlocked) return Promise.resolve(false);
       if (!knownPassword()) { renderNickname(); return Promise.resolve(false); }
       if (!authToken() || !hasCrypto()) return Promise.resolve(false);
       return ensureIdentity().then(function(){ return ensureOwnerKey(); })
@@ -8852,7 +9042,9 @@ img{-webkit-user-drag:none}
     }
     input.value = ""; updateCount();
     messagesEl.innerHTML = "";
-    fakeUnlocked = false;
+    fakeUnlocked = false; chatCodeUnlocked = false;
+    if(chatOpenTimer){clearTimeout(chatOpenTimer);chatOpenTimer=null;}
+    showChatCodeBox(false); replyQuote=null; renderReplyQuote();
     closeFakeChat();
     var wasOpen = isOpen;
     isOpen = false;
@@ -8990,6 +9182,8 @@ if($("backBannerClose"))$("backBannerClose").addEventListener("click",function()
 function nightWanted(){
   var stored=null;try{stored=localStorage.getItem("mocro64_night");}catch(e){}
   if(stored==="on")return true;if(stored==="off")return false;
+  var mode=window.MOCRO64_SHOP_RULES&&window.MOCRO64_SHOP_RULES.nightShopMode;
+  if(mode==="on")return true;if(mode==="off")return false;
   var h=new Date().getHours();return h>=19||h<7;
 }
 function applyNight(){
@@ -10102,7 +10296,8 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
   var input = document.getElementById("guestChatInput");
   var typingEl = document.getElementById("guestChatTyping");
   var expireEl = document.getElementById("guestChatExpire");
-  var chatMeta = { readByOwnerAt: 0, typingOwnerAt: 0 };
+  var chatMeta = { readByOwnerAt: 0, typingOwnerAt: 0, pinned: null, chatBlocked: false };
+  var replyQuote = null;
   var lastTypingSent = 0;
   var countEl = document.getElementById("guestChatCount");
   var sendBtn = document.getElementById("guestChatSend");
@@ -10582,9 +10777,12 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
       }).then(function (plainBuf) {
         var plain = new TextDecoder().decode(plainBuf);
         var voice = parseVoiceMessage(plain);
+        var replyObj = null; try { var ro=JSON.parse(plain); if(ro&&ro.t==="reply")replyObj=ro; } catch(e) {}
         if (voice) {
           base.voice = voice;
           base.text = "🗣️ Sprachnachricht";
+        } else if (replyObj) {
+          base.text = String(replyObj.text||"").slice(0,2000); base.quote = replyObj.quote || null;
         } else {
           base.text = plain.slice(0, 2000);
         }
@@ -10661,12 +10859,36 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
     }
     return out;
   }
+  function renderReplyQuote() {
+    var box = document.getElementById(messagesEl.id.replace("Messages","ReplyQuote"));
+    if (!box) return;
+    if (!replyQuote) { box.hidden = true; box.innerHTML = ""; return; }
+    box.hidden = false; box.textContent = "";
+    var span=document.createElement("span"); span.textContent="↩️ Antwort auf "+(replyQuote.from||"")+": "+String(replyQuote.text||"").slice(0,160)+" ";
+    var btn=document.createElement("button"); btn.type="button"; btn.textContent="✖️ Weg";
+    btn.addEventListener("click",function(){replyQuote=null;renderReplyQuote();});
+    box.appendChild(span); box.appendChild(btn);
+  }
+  function renderPinned() {
+    var box = document.getElementById(messagesEl.id.replace("Messages","Pinned"));
+    if (!box) return;
+    if (!chatMeta.pinned || !chatMeta.pinned.cipher || !sharedKey) { box.hidden=true; box.innerHTML=""; return; }
+    decryptMessage(chatMeta.pinned).then(function(m){
+      if (!chatMeta.pinned) return;
+      box.hidden=false; box.textContent="📌 Angepinnt: "+(m.unreadable?"🔒 Nachricht":m.text);
+    }).catch(function(){box.hidden=true;});
+  }
   function applyChatMeta(data) {
     if (!data) return;
     var changed = false;
     if (Number(data.readByOwnerAt||0) !== chatMeta.readByOwnerAt) { chatMeta.readByOwnerAt = Number(data.readByOwnerAt||0); changed = true; }
     chatMeta.typingOwnerAt = Number(data.typingOwnerAt||0);
+    if ("pinned" in data) { var oldPin=chatMeta.pinned&&chatMeta.pinned.id; chatMeta.pinned=data.pinned||null; if(oldPin!==(chatMeta.pinned&&chatMeta.pinned.id))changed=true; }
+    if ("chatBlocked" in data) { if(chatMeta.chatBlocked!==!!data.chatBlocked)changed=true; chatMeta.chatBlocked=!!data.chatBlocked; }
     if (typingEl) typingEl.hidden = !(chatMeta.typingOwnerAt > Date.now() - 6000);
+    renderPinned();
+    if (chatMeta.chatBlocked) setStatus("Nachricht konnte nicht gesendet werden.", "warn");
+    updateSendState();
     if (changed && typeof renderMessages === "function") renderMessages(false);
   }
   function messageNode(msg) {
@@ -10701,7 +10923,8 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
       audio.src = "data:" + msg.voice.mime + ";base64," + msg.voice.data;
       bubble.appendChild(audio);
     } else {
-      bubble.textContent = String(msg.text == null ? "" : msg.text);
+      if (msg.quote) { var q=document.createElement("div"); q.style.cssText="border-left:4px solid #ffd60a;padding:6px 8px;margin-bottom:8px;opacity:.92"; q.textContent="↩️ Antwort auf "+(msg.quote.from||"")+": "+String(msg.quote.text||"").slice(0,160); bubble.appendChild(q); }
+      bubble.appendChild(document.createTextNode(String(msg.text == null ? "" : msg.text)));
     }
     wrap.appendChild(bubble);
     var metaText = "";
@@ -10722,6 +10945,7 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
       retry.setAttribute("data-guest-retry-id", String(msg.localId));
       wrap.appendChild(retry);
     }
+    if (!msg.unreadable && msg.id) { var rb=document.createElement("button"); rb.type="button"; rb.className="chat-retry"; rb.textContent="↩️ Antworten"; rb.setAttribute("data-chat-reply",msg.id); wrap.appendChild(rb); }
     return wrap;
   }
   function tsMs(ts) {
@@ -10831,7 +11055,7 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
         applyChatMeta(data);
         signature = valid.map(function (m) {
           return (m.from || "") + ":" + (m.ts || "") + ":" + m.cipher.length + ":" + (m.expiresAt || "");
-        }).join("|") + "#" + chatMeta.readByOwnerAt;
+        }).join("|") + "#" + chatMeta.readByOwnerAt + "#" + (chatMeta.pinned?chatMeta.pinned.id:"") + "#" + chatMeta.chatBlocked;
         return Promise.all(valid.map(decryptMessage));
       })
       .then(function (decrypted) {
@@ -10854,6 +11078,13 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
       })
       .catch(function (err) {
         if (version !== identityVersion) return false;
+        /* Neuer Gast-Chat existiert serverseitig erst nach der ersten
+           Nachricht: "Chat nicht gefunden" ist dann kein Fehler. */
+        if (err && /Chat nicht gefunden/i.test(err.message || "")) {
+          serverMessages = []; lastSignature = "";
+          markReady(); renderMessages(forceScroll);
+          return true;
+        }
         if (isOpen) {
           setStatus(serverErrorText(err,
             "Der Chat ist gerade nicht erreichbar – bitte Internet prüfen."), "warn");
@@ -10895,7 +11126,7 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
   /* ---------- Senden ---------- */
   function updateSendState() {
     var ready = ownerState === "ready" && !!sharedKey;
-    sendBtn.disabled = sending || restarting || !ready ||
+    sendBtn.disabled = sending || restarting || chatMeta.chatBlocked || !ready ||
       input.value.trim() === "";
     sendBtn.textContent = sending ? "Senden …" : "Senden";
     for (var i = 0; i < quickBtns.length; i++) {
@@ -10914,6 +11145,7 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
   function sendMessage(text, existingLocal) {
     var plain = String(text || "").trim().slice(0, G_MAX_LEN);
     if (hasChatLink(plain)) { setStatus(LINK_MSG, "warn"); return; }
+    if (chatMeta.chatBlocked) { setStatus("Nachricht konnte nicht gesendet werden.", "warn"); return; }
     if (!plain || sending || restarting || !identity) return;
     if (ownerState !== "ready" || !sharedKey) {
       setStatus(ownerState === "setup"
@@ -10936,7 +11168,9 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
     renderMessages(true);
     updateSendState();
 
-    encryptText(plain).then(function (enc) {
+    var plainToSend = (!existingLocal || !existingLocal.voice) && replyQuote ? JSON.stringify({t:"reply",text:plain,quote:replyQuote}) : plain;
+    if (replyQuote) local.quote = replyQuote;
+    encryptText(plainToSend).then(function (enc) {
       return guestApi("/secure/send", {
         chatId: identity.chatId,
         nickname: guestNickname(),
@@ -10953,7 +11187,7 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
       });
     }).then(function (data) {
       if (version !== identityVersion) return true;
-      applyChatMeta(data);
+      applyChatMeta(data); replyQuote=null; renderReplyQuote();
       if (data && data.expiresAt) local.expiresAt = data.expiresAt;
       if (data && data.ts) local.ts = data.ts;
       local.state = "sent";
@@ -11008,6 +11242,13 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
     var reveal = e.target.closest
       ? e.target.closest("[data-secure-reveal]") : null;
     if (reveal) { revealMessage(reveal.getAttribute("data-secure-reveal")); return; }
+    var replyBtn = e.target.closest ? e.target.closest("[data-chat-reply]") : null;
+    if (replyBtn) {
+      var rid = replyBtn.getAttribute("data-chat-reply");
+      var found = serverMessages.concat(localMessages).filter(function(m){return String(m.id||m.msgId||"")===rid;})[0];
+      if (found) { replyQuote={id:rid,from:found.from==="inhaber"?"Inhaber":(typeof chatNickname==="function"?chatNickname():"Gast"),text:String(found.text||"").slice(0,160)}; renderReplyQuote(); input.focus(); }
+      return;
+    }
     var btn = e.target.closest
       ? e.target.closest("[data-guest-retry-id]") : null;
     if (!btn) return;
@@ -11072,6 +11313,7 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
     guestOpenedAt = Date.now();
     notice24h = false;
     overlay.classList.add("open");
+    document.body.classList.add("guest-chat-open");
     if (confirmEl) confirmEl.hidden = true;
     renderNickname();
     renderMessages(true);
@@ -11096,6 +11338,7 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
     if (!isOpen) return;
     isOpen = false;
     overlay.classList.remove("open");
+    document.body.classList.remove("guest-chat-open");
     /* 🧹 Verlauf leert beim Schliessen (lokale Anzeige/Klartext weg;
        Wieder-Oeffnen laedt frisch, Gelesenes bleibt geloescht). */
     serverMessages = []; localMessages = []; lastSignature = "";
@@ -11111,9 +11354,6 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
   }
   openBtn.addEventListener("click", openGuestChat);
   if (closeBtn) closeBtn.addEventListener("click", closeGuestChat);
-  overlay.addEventListener("click", function (e) {
-    if (e.target === overlay) closeGuestChat();
-  });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && isOpen) closeGuestChat();
   });
@@ -11621,5 +11861,184 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
 })();
 </script>
 
+<button type="button" id="supportFab" hidden style="position:fixed;right:16px;bottom:92px;z-index:90;padding:14px 18px;border-radius:999px;border:2px solid #ffd60a;background:#111;color:#fff;font-weight:900">🆘 Support</button>
+<div id="supportPanel" hidden style="position:fixed;inset:0;z-index:120;background:#050505;color:#fff;display:flex;flex-direction:column">
+  <div class="support-head" style="padding:10px 12px;border-bottom:2px solid #ffd60a;display:flex;gap:10px;align-items:center"><button type="button" id="supportClose" style="padding:8px 12px">← Zurück</button><div><h2 style="margin:0">🆘 Support</h2><p style="margin:4px 0">Kunde ↔ Team · getrennt vom 🔒 Inhaber-Chat · löscht nach 24 Std · keine Links</p></div></div>
+  <div id="supportMsgs" style="flex:1;overflow:auto;padding:16px"><p class="support-empty">🆘 Noch keine Nachrichten – schreib dem Team hier.</p></div>
+  <p id="supportStatus" role="status" style="padding:0 16px"></p>
+  <form id="supportForm" style="display:flex;gap:10px;padding:14px"><input id="supportInput" maxlength="500" placeholder="Support-Nachricht schreiben …" style="flex:1;padding:14px;font-size:17px"><button type="submit" style="padding:14px 20px;font-weight:900">Senden</button></form>
+</div>
+<script>
+(function(){
+"use strict";
+var WORKER="https://mocro64-auth.lele069.workers.dev";
+function token(){try{return window.MOCRO64_AUTH&&window.MOCRO64_AUTH.getToken?window.MOCRO64_AUTH.getToken()||"":"";}catch(e){return "";}}
+function api(path,body){body=body||{};body.token=token();return fetch(WORKER+path,{method:"POST",cache:"no-store",credentials:"omit",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(r){return r.json().catch(function(){return{};}).then(function(d){if(!r.ok||d.ok===false)throw new Error(d.error||"Fehler");return d;});});}
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function hasLink(t){return /(https?:\/\/|www\.)/i.test(t)||/\b[a-z0-9-]+\.(com|de|net|org|io|me|co|app|site|online|shop|info|eu|at|ch)\b/i.test(t);}
+/* 🛒 Warenkorb melden/löschen */
+var lastCartSig="";
+function reportCart(){
+  if(!token())return;
+  var cart={};try{cart=JSON.parse(localStorage.getItem("mocro64-cart-v1")||"{}");}catch(e){}
+  var items=Object.keys(cart||{}).map(function(k){var p=k.split("|");return{id:p[0],grams:Number(p[1]),qty:Number(cart[k])||1};}).filter(function(i){return i.id&&i.grams>0;});
+  var sig=JSON.stringify(items); if(sig===lastCartSig)return; lastCartSig=sig;
+  api("/cart/report",{items:items}).catch(function(){lastCartSig="";});
+}
+setInterval(reportCart,5000);document.addEventListener("mocro64-auth-changed",function(){lastCartSig="";reportCart();loadServerReviews();updateSupportFab();});
+var del=document.getElementById("cartDeleteBtn");
+if(del)del.addEventListener("click",function(){
+  if(!confirm("Warenkorb wirklich löschen?"))return;
+  try{localStorage.setItem("mocro64-cart-v1","{}");}catch(e){}
+  api("/cart/delete",{}).catch(function(){}).then(function(){location.reload();});
+});
+/* ⭐ Echte Bewertungen vom Server */
+var pendingReview=null;
+document.addEventListener("click",function(e){
+  if(e.target&&e.target.id==="reviewBtn"){
+    var stars=document.querySelectorAll("#reviewStars .star-btn.active").length;
+    var text=(document.getElementById("reviewText")||{}).value||"";
+    pendingReview={stars:stars,text:text.trim()};
+    setTimeout(function(){
+      if(!pendingReview||!pendingReview.stars||!token())return;
+      api("/review/create",pendingReview).then(function(){pendingReview=null;loadServerReviews();}).catch(function(){});
+    },50);
+  }
+},true);
+function loadServerReviews(){
+  if(!token())return;
+  api("/review/list",{}).then(function(d){
+    var wrap=document.getElementById("reviewList");if(!wrap||!Array.isArray(d.reviews))return;
+    if(!d.reviews.length){wrap.innerHTML="<p>Noch keine Bewertungen – sei die erste Person, die anonym bewertet. ⭐</p>";return;}
+    wrap.innerHTML=d.reviews.map(function(r){var n=Math.min(5,Math.max(1,r.stars|0));return '<div class="review-item"><span class="review-stars">'+"★★★★★".slice(0,n)+"☆☆☆☆☆".slice(0,5-n)+'</span> <b>Anonym</b>'+(r.text?"<br>"+esc(r.text):"")+'</div>';}).join("");
+  }).catch(function(){});
+}
+setTimeout(loadServerReviews,2000);setInterval(loadServerReviews,60000);
+/* 🆘 Support E2E Kunde <-> Team */
+var fab=document.getElementById("supportFab"),panel=document.getElementById("supportPanel"),msgs=document.getElementById("supportMsgs"),status=document.getElementById("supportStatus"),input=document.getElementById("supportInput");
+var supportKey=null,supportPub="",supportPoll=null;
+function b64enc(buf){var b=new Uint8Array(buf),s="";for(var i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(s);}
+function b64dec(str){var s=atob(str),b=new Uint8Array(s.length);for(var i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return b;}
+function supportId(){var id=localStorage.getItem("mocro64_support_id");if(!id){id="support-"+(crypto.randomUUID?crypto.randomUUID():"x"+Date.now());localStorage.setItem("mocro64_support_id",id);}return id;}
+function updateSupportFab(){
+  var rules=window.MOCRO64_SHOP_RULES||{};
+  fab.hidden=!(token()&&rules.supportEnabled!==false);
+}
+setInterval(updateSupportFab,3000);updateSupportFab();
+function supportInit(){
+  if(supportKey)return Promise.resolve(supportPub);
+  return api("/support/pubkey",{}).then(function(d){
+    if(d.enabled===false)throw new Error("Support ist gerade aus.");
+    if(!d.pubkey)throw new Error("Support wird gerade eingerichtet – Team muss Support einmal öffnen.");
+    var privJwk=localStorage.getItem("mocro64_support_priv");supportPub=localStorage.getItem("mocro64_support_pub")||"";
+    var privP=privJwk&&supportPub?crypto.subtle.importKey("jwk",JSON.parse(privJwk),{name:"ECDH",namedCurve:"P-256"},true,["deriveKey"])
+      :crypto.subtle.generateKey({name:"ECDH",namedCurve:"P-256"},true,["deriveKey"]).then(function(pair){
+        return crypto.subtle.exportKey("jwk",pair.privateKey).then(function(j){localStorage.setItem("mocro64_support_priv",JSON.stringify(j));return crypto.subtle.exportKey("jwk",pair.publicKey);})
+        .then(function(j){supportPub=btoa(JSON.stringify(j));localStorage.setItem("mocro64_support_pub",supportPub);return pair.privateKey;});
+      });
+    return privP.then(function(priv){
+      return crypto.subtle.importKey("jwk",JSON.parse(atob(d.pubkey)),{name:"ECDH",namedCurve:"P-256"},true,[]).then(function(teamPub){
+        return crypto.subtle.deriveKey({name:"ECDH",public:teamPub},priv,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+      });
+    }).then(function(k){supportKey=k;return supportPub;});
+  });
+}
+function supportEncrypt(text){return supportInit().then(function(){var iv=crypto.getRandomValues(new Uint8Array(12));return crypto.subtle.encrypt({name:"AES-GCM",iv:iv},supportKey,new TextEncoder().encode(text)).then(function(c){return{cipher:b64enc(c),iv:b64enc(iv.buffer)};});});}
+function supportDecrypt(m){return supportInit().then(function(){return crypto.subtle.decrypt({name:"AES-GCM",iv:b64dec(m.iv)},supportKey,b64dec(m.cipher));}).then(function(b){return new TextDecoder().decode(b);});}
+function loadSupport(){
+  return supportInit().then(function(pub){return api("/support/list",{chatId:supportId(),customerPub:pub});}).then(function(d){
+    return Promise.all((d.messages||[]).map(function(m){return supportDecrypt(m).then(function(t){return{m:m,text:t};}).catch(function(){return{m:m,text:"🔒 Nachricht kann nicht gelesen werden"};});}));
+  }).then(function(rows){
+    msgs.innerHTML=rows.length?rows.map(function(r){return '<div style="margin:10px 0;padding:12px;border-radius:14px;background:'+(r.m.from==="team"?"#3b2f00":"#172554")+'"><b>'+(r.m.from==="team"?"🆘 Team":"🆘 Du")+'</b><br>'+esc(r.text)+'<br><small>'+new Date(r.m.ts).toLocaleString("de-DE")+' · löscht nach 24 Std</small></div>';}).join(""):'<p class="support-empty">🆘 Noch keine Nachrichten – schreib dem Team hier.</p>';
+    msgs.scrollTop=msgs.scrollHeight;status.textContent="";
+  }).catch(function(e){if(!msgs.textContent.trim())msgs.innerHTML='<p class="support-empty">🆘 Noch keine Nachrichten – schreib dem Team hier.</p>';status.textContent="⚠️ "+e.message;});
+}
+fab.addEventListener("click",function(){if(!token())return;if(!msgs.textContent.trim())msgs.innerHTML='<p class="support-empty">🆘 Noch keine Nachrichten – schreib dem Team hier.</p>';panel.hidden=false;loadSupport();if(supportPoll)clearInterval(supportPoll);supportPoll=setInterval(loadSupport,3000);input.focus();});
+document.getElementById("supportClose").addEventListener("click",function(){panel.hidden=true;msgs.innerHTML='<p class="support-empty">🆘 Noch keine Nachrichten – schreib dem Team hier.</p>';if(supportPoll)clearInterval(supportPoll);});
+document.getElementById("supportForm").addEventListener("submit",function(e){
+  e.preventDefault();var text=input.value.trim();if(!text)return;
+  if(hasLink(text)){status.textContent="🚫 Links sind im Support nicht erlaubt.";return;}
+  input.value="";
+  supportEncrypt(text).then(function(enc){return api("/support/send",{chatId:supportId(),customerPub:supportPub,cipher:enc.cipher,iv:enc.iv,msgId:crypto.randomUUID?crypto.randomUUID():"m"+Date.now()});})
+  .then(loadSupport).catch(function(err){status.textContent="⚠️ "+err.message;input.value=text;});
+});
+input.addEventListener("input",function(){if(input.value.trim())api("/support/typing",{chatId:supportId()}).catch(function(){});});
+})();
+</script>
+
+<div id="vipEventBanner" hidden style="position:relative;z-index:5;margin:14px;padding:18px;border:3px solid #f5c518;border-radius:18px;background:#171000;color:#fff"></div>
+<section id="rankingSection" hidden style="margin:14px;padding:18px;border:2px solid #f5c518;border-radius:18px"><h2>🏆 Rangliste Kunden</h2><p>Anonym nach echten Bestellungen/Punkten. Keine Namen, keine Passwörter.</p><div id="rankingList"></div></section>
+<script>
+(function(){
+var W="https://mocro64-auth.lele069.workers.dev";
+function tok(){try{return window.MOCRO64_AUTH.getToken()||"";}catch(e){return "";}}
+function api(path){return fetch(W+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:tok()})}).then(function(r){return r.json();});}
+function esc(x){return String(x==null?"":x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function load(){
+ if(!tok())return;
+ api("/vip-event").then(function(d){
+   var b=document.getElementById("vipEventBanner");
+   if(!d.event){b.hidden=true;return;}
+   var diff=new Date(d.event.at)-Date.now(),cd=diff>0?(" · startet in "+Math.floor(diff/3600000)+" Std. "+Math.floor(diff%3600000/60000)+" Min."):" · läuft jetzt";
+   b.innerHTML="<h2>🎉 "+esc(d.event.title)+"</h2><p>"+esc(d.event.text)+"</p><p><b>"+esc(d.event.discountPercent)+"% VIP-Rabatt"+cd+"</b></p>";b.hidden=false;
+   window.__mocroVipEventDiscount=Number(d.event.discountPercent)||0;
+ }).catch(function(){});
+ api("/ranking/list").then(function(d){
+   var sec=document.getElementById("rankingSection");
+   if(!d.enabled){sec.hidden=true;return;}
+   sec.hidden=false;
+   document.getElementById("rankingList").innerHTML=d.ranking.length?d.ranking.map(function(r){return "<p><b>"+r.place+".</b> "+esc(r.label)+(r.me?" (du)":"")+" · "+r.orders+" Bestellung(en) · "+r.points+" Punkte</p>";}).join(""):"<p>Noch keine Rangliste.</p>";
+ }).catch(function(){});
+}
+document.addEventListener("mocro64-auth-changed",load);setTimeout(load,2500);setInterval(load,60000);
+})();
+</script>
+
+<script>
+(function(){
+var last=0;
+document.addEventListener("copy",function(e){
+ var t=e.target;
+ if(t&&t.closest&&t.closest('input,textarea,select,[contenteditable="true"]'))return;
+ e.preventDefault();
+ var now=Date.now();if(now-last<60000)return;last=now;
+ var token="";try{token=(window.MOCRO64_AUTH&&window.MOCRO64_AUTH.getToken?window.MOCRO64_AUTH.getToken():"")||localStorage.getItem("mocro_auth_token")||"";}catch(x){}
+ if(!token)return;
+ var rules=window.MOCRO64_SHOP_RULES||(typeof shopSettings!=="undefined"?shopSettings:{});if(rules.copyAlarmEnabled===false)return;
+ fetch("https://mocro64-auth.lele069.workers.dev/chat/send",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:token,text:"🚨KOPIEREN:"+now})}).catch(function(){});
+},true);
+})();
+</script>
+
+<style id="mocro146ChatFix">
+[hidden]{display:none!important}
+body.mocro-chat-open .stickybar,body.mocro-chat-open #cartbar,body.mocro-chat-open .chat-fab,body.mocro-chat-open #secureChatFab,body.mocro-chat-open #secureFab,body.mocro-chat-open #supportFab,body.mocro-chat-open #menuBtn,body.mocro-chat-open .nav-icon-btn{display:none!important}
+#supportPanel{z-index:200!important}
+#supportPanel .support-head{padding:10px 12px!important;gap:10px!important}
+#supportPanel .support-head h2{font-size:1.25rem!important;line-height:1.1!important}
+#supportPanel .support-head p{font-size:.82rem!important;margin:2px 0 0!important;line-height:1.3!important}
+#supportClose{padding:8px 12px!important;font-size:.95rem!important;flex:0 0 auto!important;border-radius:10px!important}
+#supportForm{padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))!important;background:#0e1621!important}
+#supportInput{min-width:0!important;border-radius:999px!important}
+#supportForm button{flex:0 0 auto!important;border-radius:999px!important}
+.support-empty{text-align:center;color:#cbd5e1;padding:28px 16px;font-size:1rem;line-height:1.5}
+</style>
+<script id="mocro146ChatGuard">
+(function(){
+"use strict";
+var IDS=["supportPanel","secureChatOverlay","guestChatOverlay","securePanel","guestReqPanel","fakeChatOverlay"];
+function isOpen(el){if(!el||el.hidden)return false;if(el.classList&&el.classList.contains("open"))return true;var d="";try{d=getComputedStyle(el).display;}catch(e){}return d&&d!=="none";}
+function sync(){var open=IDS.some(function(id){return isOpen(document.getElementById(id));});document.body.classList.toggle("mocro-chat-open",open);}
+function closeSupport(){var p=document.getElementById("supportPanel");if(p)p.hidden=true;sync();}
+function resetToShop(){closeSupport();sync();}
+// Support darf nie von allein offen sein / Shop blockieren:
+resetToShop();
+document.addEventListener("DOMContentLoaded",resetToShop);
+document.addEventListener("mocro64-auth-changed",function(){resetToShop();});
+window.addEventListener("pageshow",resetToShop);
+try{var mo=new MutationObserver(sync);IDS.forEach(function(id){var el=document.getElementById(id);if(el)mo.observe(el,{attributes:true,attributeFilter:["hidden","class","style"]});});}catch(e){}
+setInterval(sync,800);sync();
+})();
+</script>
 </body>
 </html>

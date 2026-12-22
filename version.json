@@ -1,7 +1,7 @@
 {
-  "versionCode": 44,
-  "versionName": "1.43",
+  "versionCode": 47,
+  "versionName": "1.46",
   "apkUrl": "https://mocro64-farms-shop.pages.dev/mocro64-farms.apk",
   "url": "https://mocro64-farms-shop.pages.dev/mocro64-farms.apk",
-  "hinweis": "Neu: ⚡ Chat schneller, ✅ Gelesen-Haken, ✍️ Schreibt gerade, ⏰ Nachricht löschen nach 1/6/24 Stunden."
+  "hinweis": "Fix: Shop wird wieder gezeigt, Support nur per Knopf, Zurück führt zum Shop."
 }
