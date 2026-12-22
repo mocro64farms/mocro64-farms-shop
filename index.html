@@ -1409,7 +1409,7 @@
     box-shadow:0 12px 30px rgba(124,43,255,.5);
   }
   .chat-setup button:active{ transform:scale(.98); }
-  .chat-form{
+  .chat-typing{padding:4px 10px;font-size:13px;opacity:.85}.chat-expire{display:block;padding:4px 10px;font-size:13px}.chat-expire select{font-size:14px;padding:4px;border-radius:8px}.chat-form{
     flex:0 0 auto; display:flex; align-items:flex-end; gap:10px;
     padding:12px 14px calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
     border-top:1px solid rgba(168,85,247,.35);
@@ -3816,7 +3816,7 @@ img{-webkit-user-drag:none}
       <button type="button" class="quick-btn" data-quick="Kann ich später kommen?">Kann ich später kommen?</button>
       <button type="button" class="quick-btn" data-quick="Ist noch was da?">Ist noch was da?</button>
     </div>
-    <form class="chat-form" id="secureChatForm">
+    <div class="chat-typing" id="secureChatTyping" hidden>✍️ Schreibt gerade…</div><label class="chat-expire">⏰ Nachricht löschen: <select id="secureChatExpire"><option value="3600">nach 1 Stunde</option><option value="21600">nach 6 Stunden</option><option value="86400" selected>nach 24 Stunden</option></select></label><form class="chat-form" id="secureChatForm">
       <div class="chat-input-wrap">
         <textarea id="secureChatInput" rows="1" maxlength="500"
           placeholder="Sichere Nachricht schreiben …" aria-label="Sichere Nachricht schreiben"></textarea>
@@ -3920,7 +3920,7 @@ img{-webkit-user-drag:none}
       <button type="button" class="quick-btn" data-guest-quick="Ich bin über 18.">Ich bin über 18</button>
       <button type="button" class="quick-btn" data-guest-quick="Kannst du mir bitte ein Passwort geben?">Passwort bitte</button>
     </div>
-    <form class="chat-form" id="guestChatForm">
+    <div class="chat-typing" id="guestChatTyping" hidden>✍️ Schreibt gerade…</div><label class="chat-expire">⏰ Nachricht löschen: <select id="guestChatExpire"><option value="3600">nach 1 Stunde</option><option value="21600">nach 6 Stunden</option><option value="86400" selected>nach 24 Stunden</option></select></label><form class="chat-form" id="guestChatForm">
       <!-- Honeypot: fuer Menschen unsichtbar, Bots fuellen es aus.
            Muss leer bleiben, wird als hp mitgesendet. -->
       <input type="text" id="guestChatHp" name="hp" value="" tabindex="-1"
@@ -7257,6 +7257,10 @@ img{-webkit-user-drag:none}
   var setupEl = document.getElementById("secureChatSetup");
   var form = document.getElementById("secureChatForm");
   var input = document.getElementById("secureChatInput");
+  var typingEl = document.getElementById("secureChatTyping");
+  var expireEl = document.getElementById("secureChatExpire");
+  var chatMeta = { readByOwnerAt: 0, typingOwnerAt: 0 };
+  var lastTypingSent = 0;
   var countEl = document.getElementById("secureChatCount");
   var sendBtn = document.getElementById("secureChatSend");
   var voiceBtn = document.getElementById("secureChatVoice");
@@ -7848,7 +7852,7 @@ img{-webkit-user-drag:none}
     var fromOwner = msg.from === "owner" || msg.from === "inhaber";
     var base = {
       from: fromOwner ? "inhaber" : "kunde",
-      ts: msg.ts, text: UNREADABLE, unreadable: true, key: msgKey(msg)
+      ts: msg.ts, expiresAt: msg.expiresAt || 0, id: msg.id || "", text: UNREADABLE, unreadable: true, key: msgKey(msg)
     };
     if (!sharedKey || typeof msg.cipher !== "string" ||
         typeof msg.iv !== "string") {
@@ -7947,6 +7951,25 @@ img{-webkit-user-drag:none}
   function scrollToBottom() {
     messagesEl.scrollTop = messagesEl.scrollHeight;
   }
+  /* ⚡✅✍️⏰ Chat-Verbesserungen */
+  function expireSec() { var v = expireEl ? Number(expireEl.value) : 86400; return [3600,21600,86400].indexOf(v) >= 0 ? v : 86400; }
+  function newMsgId() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : "m" + Date.now() + "-" + Math.floor(Math.random()*1e9); }
+  function metaSuffix(msg) {
+    var out = "";
+    if (msg.expiresAt) out += " · ⏰ löscht um " + formatTime(msg.expiresAt);
+    if (msg.from !== "inhaber" && msg.state !== "pending" && msg.state !== "failed") {
+      out += (chatMeta.readByOwnerAt >= (Number(msg.ts) || 0) && chatMeta.readByOwnerAt > 0) ? " · ✓✓ gelesen" : " · ✓ gesendet";
+    }
+    return out;
+  }
+  function applyChatMeta(data) {
+    if (!data) return;
+    var changed = false;
+    if (Number(data.readByOwnerAt||0) !== chatMeta.readByOwnerAt) { chatMeta.readByOwnerAt = Number(data.readByOwnerAt||0); changed = true; }
+    chatMeta.typingOwnerAt = Number(data.typingOwnerAt||0);
+    if (typingEl) typingEl.hidden = !(chatMeta.typingOwnerAt > Date.now() - 6000);
+    if (changed && typeof renderMessages === "function") renderMessages(false);
+  }
   function messageNode(msg) {
     var fromOwner = msg.from === "inhaber";
     var wrap = document.createElement("div");
@@ -7985,9 +8008,9 @@ img{-webkit-user-drag:none}
     }
     wrap.appendChild(bubble);
     var metaText = "";
-    if (msg.state === "pending") metaText = "Wird verschlüsselt gesendet …";
+    if (msg.state === "pending") metaText = "⏳ Wird gesendet …";
     else if (msg.state === "failed") metaText = "Nicht gesendet – bitte nochmal versuchen.";
-    else metaText = formatTime(msg.ts);
+    else metaText = formatTime(msg.ts) + metaSuffix(msg);
     if (metaText) {
       var meta = document.createElement("span");
       meta.className = "chat-meta";
@@ -8011,6 +8034,7 @@ img{-webkit-user-drag:none}
   }
   function secureMsgFresh(m) {
     var t = secureTsMs(m && m.ts);
+    if (m && Number(m.expiresAt||0) > 0 && Number(m.expiresAt) <= Date.now()) return false;
     return t > 0 && (Date.now() - t) < SECURE_24H_MS;
   }
   function secureChatShouldReset24h(messages) {
@@ -8115,9 +8139,10 @@ img{-webkit-user-drag:none}
           return resetSecureChat24h();
         }
         valid = valid.filter(secureMsgFresh);
+        applyChatMeta(data);
         signature = valid.map(function (m) {
-          return (m.from || "") + ":" + (m.ts || "") + ":" + m.cipher.length;
-        }).join("|");
+          return (m.from || "") + ":" + (m.ts || "") + ":" + m.cipher.length + ":" + (m.expiresAt || "");
+        }).join("|") + "#" + chatMeta.readByOwnerAt;
         return Promise.all(valid.map(decryptMessage));
       })
       .then(function (decrypted) {
@@ -8237,6 +8262,8 @@ img{-webkit-user-drag:none}
       localId: ++localSeq, from: "kunde",
       text: plain, ts: Date.now(), state: "pending"
     };
+    if (!local.msgId) local.msgId = newMsgId();
+    local.expiresAt = Date.now() + expireSec() * 1000;
     local.state = "pending";
     if (!isVoice) local.text = plain;
     if (localMessages.indexOf(local) < 0) localMessages.push(local);
@@ -8251,10 +8278,15 @@ img{-webkit-user-drag:none}
         customerPub: identity.publicB64,
         cipher: enc.cipher,
         iv: enc.iv,
-        v: enc.v || 1
+        v: enc.v || 1,
+        msgId: local.msgId,
+        expiresInSec: expireSec()
       });
-    }).then(function () {
+    }).then(function (data) {
       if (version !== identityVersion) return true;
+      applyChatMeta(data);
+      if (data && data.expiresAt) local.expiresAt = data.expiresAt;
+      if (data && data.ts) local.ts = data.ts;
       local.state = "sent";
       renderMessages(true);
       return loadMessages(true).then(function (ok) {
@@ -8295,7 +8327,15 @@ img{-webkit-user-drag:none}
     sendMessage(text);
     input.focus();
   });
-  input.addEventListener("input", updateCount);
+  input.addEventListener("input", function () {
+    updateCount();
+    if (!input.value.trim() || Date.now() - lastTypingSent < 3000 || !identity) return;
+    lastTypingSent = Date.now();
+    var apiFn = (typeof secureApi === "function") ? secureApi : guestApi;
+    var body = { chatId: identity.chatId };
+    try { if (authToken()) body.token = authToken(); } catch (e) {}
+    apiFn("/secure/typing", body).then(applyChatMeta).catch(function () {});
+  });
   input.addEventListener("keydown", function (e) {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
@@ -8604,7 +8644,7 @@ img{-webkit-user-drag:none}
     stopPolling();
     pollTimer = setInterval(function () {
       if (isOpen && document.visibilityState === "visible") refresh(false);
-    }, 5000);
+    }, 2000);
   }
   function stopPolling() {
     if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
@@ -9960,7 +10000,7 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
     checkBroadcast();
     handleOrders();
     tickCount++;
-    if (tickCount % 6 === 1) { pollSecure(); pollCatalog(); }
+    pollSecure(); if (tickCount % 6 === 1) { pollCatalog(); }
   }
   setInterval(tick, 5000);
   setTimeout(tick, 1500);
@@ -10060,6 +10100,10 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
   var quickRow = document.getElementById("guestQuickRow");
   var form = document.getElementById("guestChatForm");
   var input = document.getElementById("guestChatInput");
+  var typingEl = document.getElementById("guestChatTyping");
+  var expireEl = document.getElementById("guestChatExpire");
+  var chatMeta = { readByOwnerAt: 0, typingOwnerAt: 0 };
+  var lastTypingSent = 0;
   var countEl = document.getElementById("guestChatCount");
   var sendBtn = document.getElementById("guestChatSend");
   var hpInput = document.getElementById("guestChatHp");
@@ -10509,7 +10553,7 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
     var fromOwner = msg.from === "owner" || msg.from === "inhaber";
     var base = {
       from: fromOwner ? "inhaber" : "kunde",
-      ts: msg.ts, text: G_UNREADABLE, unreadable: true, key: msgKey(msg)
+      ts: msg.ts, expiresAt: msg.expiresAt || 0, id: msg.id || "", text: G_UNREADABLE, unreadable: true, key: msgKey(msg)
     };
     if (!sharedKey || typeof msg.cipher !== "string" ||
         typeof msg.iv !== "string") {
@@ -10606,6 +10650,25 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
   function scrollToBottom() {
     messagesEl.scrollTop = messagesEl.scrollHeight;
   }
+  /* ⚡✅✍️⏰ Chat-Verbesserungen */
+  function expireSec() { var v = expireEl ? Number(expireEl.value) : 86400; return [3600,21600,86400].indexOf(v) >= 0 ? v : 86400; }
+  function newMsgId() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : "m" + Date.now() + "-" + Math.floor(Math.random()*1e9); }
+  function metaSuffix(msg) {
+    var out = "";
+    if (msg.expiresAt) out += " · ⏰ löscht um " + formatTime(msg.expiresAt);
+    if (msg.from !== "inhaber" && msg.state !== "pending" && msg.state !== "failed") {
+      out += (chatMeta.readByOwnerAt >= (Number(msg.ts) || 0) && chatMeta.readByOwnerAt > 0) ? " · ✓✓ gelesen" : " · ✓ gesendet";
+    }
+    return out;
+  }
+  function applyChatMeta(data) {
+    if (!data) return;
+    var changed = false;
+    if (Number(data.readByOwnerAt||0) !== chatMeta.readByOwnerAt) { chatMeta.readByOwnerAt = Number(data.readByOwnerAt||0); changed = true; }
+    chatMeta.typingOwnerAt = Number(data.typingOwnerAt||0);
+    if (typingEl) typingEl.hidden = !(chatMeta.typingOwnerAt > Date.now() - 6000);
+    if (changed && typeof renderMessages === "function") renderMessages(false);
+  }
   function messageNode(msg) {
     var fromOwner = msg.from === "inhaber";
     var wrap = document.createElement("div");
@@ -10642,9 +10705,9 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
     }
     wrap.appendChild(bubble);
     var metaText = "";
-    if (msg.state === "pending") metaText = "Wird verschlüsselt gesendet …";
+    if (msg.state === "pending") metaText = "⏳ Wird gesendet …";
     else if (msg.state === "failed") metaText = "Nicht gesendet – bitte nochmal versuchen.";
-    else metaText = formatTime(msg.ts);
+    else metaText = formatTime(msg.ts) + metaSuffix(msg);
     if (metaText) {
       var meta = document.createElement("span");
       meta.className = "chat-meta";
@@ -10668,6 +10731,7 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
   }
   function msgFresh(m) {
     var t = tsMs(m && m.ts);
+    if (m && Number(m.expiresAt||0) > 0 && Number(m.expiresAt) <= Date.now()) return false;
     return t > 0 && (Date.now() - t) < G_24H_MS;
   }
   function shouldReset24h(messages) {
@@ -10764,9 +10828,10 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
           return reset24h();
         }
         valid = valid.filter(msgFresh);
+        applyChatMeta(data);
         signature = valid.map(function (m) {
-          return (m.from || "") + ":" + (m.ts || "") + ":" + m.cipher.length;
-        }).join("|");
+          return (m.from || "") + ":" + (m.ts || "") + ":" + m.cipher.length + ":" + (m.expiresAt || "");
+        }).join("|") + "#" + chatMeta.readByOwnerAt;
         return Promise.all(valid.map(decryptMessage));
       })
       .then(function (decrypted) {
@@ -10863,6 +10928,8 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
       localId: ++localSeq, from: "kunde",
       text: plain, ts: Date.now(), state: "pending"
     };
+    if (!local.msgId) local.msgId = newMsgId();
+    local.expiresAt = Date.now() + expireSec() * 1000;
     local.state = "pending";
     local.text = plain;
     if (localMessages.indexOf(local) < 0) localMessages.push(local);
@@ -10877,13 +10944,18 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
         cipher: enc.cipher,
         iv: enc.iv,
         v: enc.v || 1,
+        msgId: local.msgId,
+        expiresInSec: expireSec(),
         /* Bot-Schutz: Honeypot muss leer sein, dazu Zeit seit
            dem Oeffnen des Zugang-Chats. */
         hp: hpInput ? hpInput.value : "",
         guestElapsedMs: guestOpenedAt ? Math.max(0, Date.now() - guestOpenedAt) : 0
       });
-    }).then(function () {
+    }).then(function (data) {
       if (version !== identityVersion) return true;
+      applyChatMeta(data);
+      if (data && data.expiresAt) local.expiresAt = data.expiresAt;
+      if (data && data.ts) local.ts = data.ts;
       local.state = "sent";
       renderMessages(true);
       return loadMessages(true).then(function (ok) {
@@ -10916,7 +10988,15 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
     sendMessage(text);
     input.focus();
   });
-  input.addEventListener("input", updateCount);
+  input.addEventListener("input", function () {
+    updateCount();
+    if (!input.value.trim() || Date.now() - lastTypingSent < 3000 || !identity) return;
+    lastTypingSent = Date.now();
+    var apiFn = (typeof secureApi === "function") ? secureApi : guestApi;
+    var body = { chatId: identity.chatId };
+    try { if (authToken()) body.token = authToken(); } catch (e) {}
+    apiFn("/secure/typing", body).then(applyChatMeta).catch(function () {});
+  });
   input.addEventListener("keydown", function (e) {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
@@ -11007,7 +11087,7 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
       }
       /* Immer ueber refresh: prueft auch die 7-Tage-Rotation. */
       refresh(false);
-    }, 5000);
+    }, 2000);
     if (window.innerWidth > 720) {
       setTimeout(function () { if (isOpen) input.focus(); }, 60);
     }
@@ -11309,7 +11389,7 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
 })();
 </script>
 <script>
-/* 📦 Reservieren + 🔥 Angebot der Woche + 💎 VIP-Level (v1.42)
+/* 📦 Reservieren + 🔥 Angebot der Woche + 💎 VIP-Level (v1.43)
    Nur nach Anmeldung sichtbar. Daten: settings.weeklyOffer,
    settings.vipLevels, Katalog + /reserve/* vom Worker.
    Rabatt-Rechnung steckt in mocroDiscountInfo (Angebot nur auf das
