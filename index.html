@@ -6330,6 +6330,31 @@ img{-webkit-user-drag:none}
     return items;
   }
   function cartSum() { return cartItems().reduce(function (s,i){ return s+i.sum; }, 0); }
+  /* 🛍️ Bundle als Produkt in Katalog/Warenkorb einhängen */
+  function bundleProduct(b) {
+    return { id: "bundle-" + String(b.id || b.name).replace(/[^a-zA-Z0-9_-]/g, "-"),
+      name: b.name.indexOf("🎁") === 0 ? b.name : "🎁 Bundle: " + b.name,
+      description: b.contents || "", category: "sonstiges", badge: "🎁 BUNDLE",
+      available: true, status: "verfuegbar", stockGrams: null, imageUrl: "",
+      variants: [{ grams: Math.max(1, Math.round(Number(b.grams) || 1)), price: Number(b.price) || 0 }] };
+  }
+  window.__mocroEnsureBundleProducts = function (list) {
+    if (!Array.isArray(list)) return;
+    list.filter(function (b) { return b && b.available !== false && b.name && Number(b.price) > 0; })
+      .forEach(function (b) {
+        var p = bundleProduct(b), found = false;
+        for (var i = 0; i < catalog.products.length; i++)
+          if (catalog.products[i].id === p.id) { catalog.products[i] = p; found = true; }
+        if (!found) catalog.products.push(p);
+      });
+  };
+  window.__mocroAddBundleProduct = function (b) {
+    window.__mocroEnsureBundleProducts([b]);
+    var p = bundleProduct(b), grams = p.variants[0].grams, key = p.id + "|" + grams;
+    cart[key] = Math.min(99, (cart[key] || 0) + 1);
+    cartNoticeNames = [];
+    renderCart();
+  };
 
   // Nach jedem frischen Katalog: Warenkorb mit der Admin-App abgleichen.
   // Geloeschte / nicht mehr bestellbare Produkte sauber entfernen (mit Hinweis),
@@ -6850,7 +6875,7 @@ img{-webkit-user-drag:none}
       try {
         var _hist = JSON.parse(localStorage.getItem("mocro64_orders_v1") || "[]");
         if (!Array.isArray(_hist)) _hist = [];
-        _hist.unshift({ code: confirmedCode, items: items, total: sentTotal,
+        _hist.unshift({ id: (data&&data.orderId)||"", status: (data&&data.status)||"erhalten", code: confirmedCode, items: items, total: sentTotal,
           pickupDate: payload.pickupDate, pickupTime: payload.pickupTime, ts: Date.now() });
         localStorage.setItem("mocro64_orders_v1", JSON.stringify(_hist.slice(0, 20)));
       } catch (e) {}
@@ -8966,7 +8991,7 @@ window.__mocroRenderHistory=function(){
   wrap.innerHTML=hist.map(function(o){
     var items=(o.items||[]).map(function(i){return escH(i.name)+" "+escH(i.grams)+" g × "+escH(i.qty||1);}).join("<br>");
     var when=o.pickupDate?("Abholung: "+escH(String(o.pickupDate).split("-").reverse().join("."))+(o.pickupTime?" um "+escH(o.pickupTime)+" Uhr":"")):"";
-    return '<div class="order-item">📦 <b>Code: '+escH(o.code||"")+'</b><br>'+items+'<br><b>Gesamt: '+eurH(o.total)+'</b>'+(when?"<br>"+when:"")+'</div>';
+    return '<div class="order-item">📦 <b>Code: '+escH(o.code||"")+'</b>'+(window.__mocroOrderSteps?window.__mocroOrderSteps(o.status||"erhalten"):'')+'<br>'+items+'<br><b>Gesamt: '+eurH(o.total)+'</b>'+(when?"<br>"+when:"")+'</div>';
   }).join("");
 };
 window.__mocroRenderHistory();
@@ -10996,6 +11021,135 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
     });
   }
   updateCount();
+})();
+</script>
+<script>
+/* 📦 Bestellung verfolgen: Status vom Server (erhalten/bereit/abgeholt),
+   alle 30 Sek. + bei Sichtbarkeit frisch laden, Verlauf lokal abgleichen. */
+(function(){
+  "use strict";
+  var WORKER="https://mocro64-auth.lele069.workers.dev";
+  function token(){
+    try{ if(window.MOCRO64_AUTH&&window.MOCRO64_AUTH.getToken) return window.MOCRO64_AUTH.getToken()||""; }catch(e){}
+    try{ return localStorage.getItem("mocro_auth_token")||""; }catch(e){ return ""; }
+  }
+  function label(s){
+    s=String(s||"").toLowerCase();
+    if(s==="bereit"||s==="fertig"||s==="akzeptiert") return "✅ Bereit zur Abholung";
+    if(s==="abgeholt") return "📦 Abgeholt";
+    if(s==="storniert") return "❌ Storniert";
+    return "🧾 Bestellung erhalten";
+  }
+  function steps(s){
+    s=String(s||"").toLowerCase();
+    if(s==="storniert") return '<div style="margin:8px 0;font-weight:900;color:#fca5a5">❌ Storniert</div>';
+    var n=(s==="abgeholt")?3:((s==="bereit"||s==="fertig"||s==="akzeptiert")?2:1);
+    var names=["🧾 Erhalten","✅ Bereit","📦 Abgeholt"], out='<div style="display:flex;gap:6px;margin:10px 0;flex-wrap:wrap">';
+    for(var i=0;i<3;i++){
+      var done=i<n;
+      out+='<span style="flex:1;min-width:90px;text-align:center;padding:8px 4px;border-radius:999px;font-weight:900;font-size:.86rem;'
+        +(done?'background:#14532d;color:#bbf7d0;border:1.5px solid #22c55e':'background:rgba(255,255,255,.06);color:#a8a29e;border:1.5px solid rgba(255,255,255,.18)')
+        +'">'+(done?"✓ ":"")+names[i]+'</span>';
+    }
+    return out+'</div><div style="font-weight:900">'+label(s)+'</div>';
+  }
+  window.__mocroOrderSteps=steps; window.__mocroOrderLabel=label;
+  var busy=false;
+  function refresh(){
+    var tk=token(); if(!tk||busy) return; busy=true;
+    fetch(WORKER+"/order/my",{method:"POST",cache:"no-store",credentials:"omit",
+      headers:{"Content-Type":"application/json"},body:JSON.stringify({token:tk})})
+    .then(function(r){return r.json();}).then(function(d){
+      busy=false;
+      if(!d||!d.ok||!Array.isArray(d.orders)||!d.orders.length) return;
+      var hist=[]; try{hist=JSON.parse(localStorage.getItem("mocro64_orders_v1")||"[]");}catch(e){}
+      if(!Array.isArray(hist)) hist=[];
+      var byCode={}, byId={};
+      hist.forEach(function(o){ if(o){ if(o.code)byCode[o.code]=o; if(o.id)byId[o.id]=o; }});
+      d.orders.forEach(function(s){
+        var o=byId[s.id]||byCode[s.code];
+        if(!o){ o={code:s.code,items:s.items,total:s.total,pickupDate:s.pickupDate,pickupTime:s.pickupTime,ts:s.created}; hist.push(o); }
+        o.id=s.id; o.status=s.status; o.statusUpdated=s.statusUpdated;
+        o.items=s.items; o.total=s.total; o.pickupDate=s.pickupDate; o.pickupTime=s.pickupTime; o.ts=s.created||o.ts;
+      });
+      hist.sort(function(a,b){return (b.ts||0)-(a.ts||0);});
+      try{localStorage.setItem("mocro64_orders_v1",JSON.stringify(hist.slice(0,20)));}catch(e){}
+      if(window.__mocroRenderHistory) window.__mocroRenderHistory();
+      if(window.renderOrderHistory) window.renderOrderHistory();
+    }).catch(function(){busy=false;});
+  }
+  window.__mocroRefreshOrderStatus=refresh;
+  setTimeout(refresh,1500); setInterval(refresh,30000);
+  document.addEventListener("visibilitychange",function(){ if(!document.hidden) refresh(); });
+})();
+</script>
+<script>
+/* 🛍️ Bundle-Pakete: aus settings.bundles, nur nach Anmeldung sichtbar. */
+(function(){
+  "use strict";
+  var WORKER="https://mocro64-auth.lele069.workers.dev";
+  function token(){
+    try{ if(window.MOCRO64_AUTH&&window.MOCRO64_AUTH.getToken) return window.MOCRO64_AUTH.getToken()||""; }catch(e){}
+    try{ return localStorage.getItem("mocro_auth_token")||""; }catch(e){ return ""; }
+  }
+  function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+  function eur(v){return Number(v||0).toLocaleString("de-DE",{style:"currency",currency:"EUR"});}
+  var bundles=[];
+  function ensureSection(){
+    var sec=document.getElementById("bundleSection");
+    if(sec) return sec;
+    sec=document.createElement("section"); sec.id="bundleSection"; sec.style.display="none";
+    sec.innerHTML='<div class="section-head"><h2>🛍️ Bundle-Pakete</h2><span>Mehr drin, ein Preis 🎁</span></div>'
+      +'<div id="bundleList" style="display:grid;gap:12px"></div>';
+    var anchor=document.getElementById("bestellverlaufTitel")||document.getElementById("orderHistoryTitle");
+    var anchorSec=anchor?anchor.closest("section"):null;
+    if(anchorSec&&anchorSec.parentNode) anchorSec.parentNode.insertBefore(sec,anchorSec);
+    else if(document.body) document.body.appendChild(sec);
+    return sec;
+  }
+  function render(){
+    var sec=ensureSection(), list=document.getElementById("bundleList");
+    var vis=bundles.filter(function(b){return b&&b.available!==false&&b.name&&Number(b.price)>0;});
+    if(!vis.length){ sec.style.display="none"; list.innerHTML=""; return; }
+    sec.style.display="block";
+    list.innerHTML=vis.map(function(b,i){
+      var save=(Number(b.oldPrice)>Number(b.price))
+        ?' <s style="opacity:.65">'+eur(b.oldPrice)+'</s> <span style="color:#4ade80;font-weight:900">Du sparst '+eur(b.oldPrice-b.price)+'</span>':"";
+      return '<div style="border:2px solid #f5c518;border-radius:18px;padding:16px;background:linear-gradient(160deg,rgba(245,197,24,.14),rgba(0,0,0,.25))">'
+        +'<div style="font-size:1.2rem;font-weight:900">🎁 '+esc(b.name)+'</div>'
+        +'<p style="margin:8px 0">'+esc(b.contents||"")+'</p>'
+        +'<p style="margin:8px 0"><b>'+esc(Math.max(1,Math.round(Number(b.grams)||1)))+' g gesamt · '+eur(b.price)+'</b>'+save+'</p>'
+        +'<p style="margin:4px 0;opacity:.85">🌿 CBD-Produkte – max. 0,3 % THC · Nur Abholung · 18+</p>'
+        +'<button type="button" data-bundle-add="'+i+'" style="width:100%;padding:14px;border:0;border-radius:14px;background:#e10600;color:#fff;font-weight:900;font-size:1rem;cursor:pointer">In den Warenkorb · '+eur(b.price)+'</button></div>';
+    }).join("");
+    list.querySelectorAll("[data-bundle-add]").forEach(function(btn){
+      btn.addEventListener("click",function(){
+        var b=vis[Number(btn.getAttribute("data-bundle-add"))]; if(!b)return;
+        var grams=Math.max(1,Math.round(Number(b.grams)||1));
+        var name="🎁 Bundle: "+b.name+(b.contents?" ("+b.contents+")":"");
+        if(window.__mocroAddBundleProduct){
+          window.__mocroAddBundleProduct({id:String(b.id||name),name:name,contents:b.contents||"",grams:grams,price:Number(b.price)});
+        } else if(Array.isArray(window.cart)){
+          window.cart.push({id:String(b.id||name),name:name,grams:grams,price:Number(b.price)});
+          if(window.renderCart) window.renderCart();
+        }
+        btn.textContent="✓ Im Warenkorb"; setTimeout(function(){btn.textContent="In den Warenkorb · "+eur(b.price);},1400);
+      });
+    });
+  }
+  function load(){
+    var tk=token(); if(!tk){ bundles=[]; render(); return; }
+    fetch(WORKER+"/settings?t="+Date.now(),{cache:"no-store",credentials:"omit",
+      headers:{"Authorization":"Bearer "+tk}})
+    .then(function(r){return r.json();}).then(function(d){
+      var s=(d&&(d.settings||d))||{};
+      bundles=Array.isArray(s.bundles)?s.bundles:[];
+      if(window.__mocroEnsureBundleProducts) window.__mocroEnsureBundleProducts(bundles);
+      render();
+    }).catch(function(){});
+  }
+  setTimeout(load,1800); setInterval(load,60000);
+  document.addEventListener("visibilitychange",function(){ if(!document.hidden) load(); });
 })();
 </script>
 </body>

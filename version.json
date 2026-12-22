@@ -1,7 +1,7 @@
 {
-  "versionCode": 38,
-  "versionName": "1.37",
+  "versionCode": 39,
+  "versionName": "1.38",
   "apkUrl": "https://mocro64farms.github.io/mocro64-farms-shop/mocro64-farms.apk",
   "url": "https://mocro64farms.github.io/mocro64-farms-shop/mocro64-farms.apk",
-  "hinweis": "Neu: 🔔 Drop-Alarm, 📣 Nachricht an alle Kunden, 🌈 Farbe wechselt täglich automatisch."
+  "hinweis": "Neu: 📦 Bestellung verfolgen (erhalten/bereit/abgeholt) und 🛍️ Bundle-Pakete."
 }
