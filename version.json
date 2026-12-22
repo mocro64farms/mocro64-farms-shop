@@ -1,7 +1,7 @@
 {
-  "versionCode": 48,
-  "versionName": "1.47",
+  "versionCode": 49,
+  "versionName": "1.48",
   "apkUrl": "https://mocro64-farms-shop.pages.dev/mocro64-farms.apk",
   "url": "https://mocro64-farms-shop.pages.dev/mocro64-farms.apk",
-  "hinweis": "Fix: Support-Button klein ueber der Warenkorb-Leiste, verdeckt keine Preise/Knoepfe, im Chat aus."
+  "hinweis": "Neu: Abhol-Navi-Knopf nach Bestellung im sicheren Chat, nur wenn Abholort in Admin gesetzt ist. Support-Button-Fix erhalten."
 }

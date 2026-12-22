@@ -4338,7 +4338,7 @@ img{-webkit-user-drag:none}
       birthdayDiscountPercent: (isFinite(Number(s.birthdayDiscountPercent)) && Number(s.birthdayDiscountPercent) > 0 && Number(s.birthdayDiscountPercent) <= 90) ? Number(s.birthdayDiscountPercent) : 0,
       vipMessage: cleanText(s.vipMessage, 300), broadcastMessage: cleanText(s.broadcastMessage, 300), broadcastAt: Number(s.broadcastAt) || 0, dailyColorEnabled: s.dailyColorEnabled !== false,
       vipEntryCode: cleanText(s.vipEntryCode, 60),
-      pickupSlots: Array.isArray(s.pickupSlots) ? s.pickupSlots.slice(0, 200) : [],
+      pickupSlots: Array.isArray(s.pickupSlots) ? s.pickupSlots.slice(0, 500) : [],
       fakeChatCodeHash: cleanText(s.fakeChatCodeHash, 128), chatCodeHash: cleanText(s.chatCodeHash,128),
       chatOpen10Min: !!s.chatOpen10Min, hourlyChatCodeEnabled: !!s.hourlyChatCodeEnabled, chatCodeWrongDelete: !!s.chatCodeWrongDelete,
       supportEnabled: s.supportEnabled !== false, lowStockThreshold: Number(s.lowStockThreshold)>0?Number(s.lowStockThreshold):25, nightShopMode:["auto","on","off"].indexOf(s.nightShopMode)>=0?s.nightShopMode:"auto", rankingEnabled:s.rankingEnabled===true, customerChatCodeHashes: (s.customerChatCodeHashes&&typeof s.customerChatCodeHashes==="object"&&!Array.isArray(s.customerChatCodeHashes))?s.customerChatCodeHashes:{},
@@ -12037,6 +12037,24 @@ document.addEventListener("DOMContentLoaded",resetToShop);
 document.addEventListener("mocro64-auth-changed",function(){resetToShop();});
 window.addEventListener("pageshow",resetToShop);
 try{var mo=new MutationObserver(sync);IDS.forEach(function(id){var el=document.getElementById(id);if(el)mo.observe(el,{attributes:true,attributeFilter:["hidden","class","style"]});});}catch(e){}
+
+/* Bot-Schutz Client: Honeypot leer + Mindestzeit an Login/Code senden */
+(function(){var started=Date.now(),orig=window.fetch;if(!orig||orig.__mocroBot)return;
+var wrapped=function(input,init){try{var url=String((input&&input.url)||input||"");
+if(/\/auth\/login/.test(url)&&init&&typeof init.body==="string"){var d=JSON.parse(init.body);d.hp="";d.elapsedMs=Date.now()-started;init=Object.assign({},init,{body:JSON.stringify(d)});}
+}catch(e){}return orig.call(this,input,init);};wrapped.__mocroBot=true;window.fetch=wrapped;})();
+
+/* Einladung nur mit Code: nur wenn Admin aktiviert, Code abfragen */
+(function(){var enabled=null;
+fetch("https://mocro64-auth.lele069.workers.dev/settings").then(function(r){return r.json();}).then(function(d){enabled=!!(d&&d.settings&&d.settings.inviteOnlyEnabled);}).catch(function(){});
+var orig=window.fetch;
+window.fetch=function(input,init){try{var url=String((input&&input.url)||input||"");
+if(enabled&&(/\/auth\/login/.test(url)||/\/secure\/send/.test(url))&&init&&typeof init.body==="string"){
+ var d=JSON.parse(init.body);
+ if(!d.inviteCode){var saved="";try{saved=sessionStorage.getItem("mocro_invite_code")||"";}catch(e){}
+  if(!saved){saved=window.prompt("🔐 Einladungs-Code eingeben:","")||"";try{sessionStorage.setItem("mocro_invite_code",saved);}catch(e){}}
+  d.inviteCode=saved;init=Object.assign({},init,{body:JSON.stringify(d)});}}
+}catch(e){}return orig.call(this,input,init);};})();
 setInterval(sync,800);sync();
 })();
 </script>
@@ -12068,6 +12086,61 @@ window.addEventListener("scroll",function(){
  if(timer)clearTimeout(timer);timer=setTimeout(expand,1400);
 },{passive:true});
 fab.addEventListener("click",expand);
+})();
+</script>
+
+<script id="mocro148PickupNavi">
+/* 1.48 Abhol-Navi: Knopf nur nach Bestellung im sicheren Chat /
+   Bestell-Bestaetigung, nur eingeloggt und nur wenn Inhaber in Admin
+   einen Abholort gesetzt hat. Ort nie oeffentlich/vor Login zeigen. */
+(function(){
+"use strict";
+var wrap=document.createElement("div");wrap.id="pickupNaviWrap";wrap.hidden=true;
+wrap.style.cssText="margin:8px;padding:10px;border:2px solid #ffd60a;border-radius:14px;background:rgba(255,214,10,.12);text-align:center";
+var btn=document.createElement("button");btn.type="button";btn.id="pickupNaviBtn";
+btn.textContent="📍 Weg zur Abholung";
+btn.style.cssText="min-height:52px;padding:12px 20px;border:0;border-radius:12px;background:#ffd60a;color:#111;font-size:17px;font-weight:900;cursor:pointer;width:100%";
+wrap.appendChild(btn);
+var anchor=document.getElementById("secureChatOrderConfirmation")||document.getElementById("secureMsgs");
+if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(wrap,anchor.nextSibling);
+function loc(){
+ try{
+  var a=window.MOCRO64_SHOP_RULES&&window.MOCRO64_SHOP_RULES.pickupLocation;
+  var b=window.shopSettings&&window.shopSettings.pickupLocation;
+  return String(a||b||"").trim().slice(0,200);
+ }catch(e){return "";}
+}
+function loggedIn(){
+ try{return !!(localStorage.getItem("mocro64-auth-token-v1")||localStorage.getItem("mocro_auth_token"));}catch(e){return false;}
+}
+function hasOrder(){
+ try{
+  if(localStorage.getItem("mocro_last_order_code"))return true;
+  var o=JSON.parse(localStorage.getItem("mocro64_orders_v1")||"[]");
+  return Array.isArray(o)&&o.length>0;
+ }catch(e){return false;}
+}
+function chatOpen(){
+ var o=document.getElementById("secureChatOverlay")||document.getElementById("securePanel");
+ return !!(o&&(o.classList.contains("open")||o.style.display==="flex"||o.style.display==="block"));
+}
+function confirmationVisible(){
+ var c=document.getElementById("secureChatOrderConfirmation");
+ return !!(c&&!c.hidden&&c.textContent.trim());
+}
+function sync(){
+ var show=loggedIn()&&!!loc()&&chatOpen()&&(confirmationVisible()||hasOrder());
+ wrap.hidden=!show;
+}
+btn.addEventListener("click",function(){
+ var q=loc();if(!q||!loggedIn()||!hasOrder()&&!confirmationVisible()){sync();return;}
+ var url="https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(q);
+ var w=window.open(url,"_blank","noopener");
+ if(!w)window.location.href=url;
+});
+setInterval(sync,800);sync();
+window.addEventListener("mocro64-auth-changed",sync);
+document.addEventListener("visibilitychange",sync);
 })();
 </script>
 </body>
