@@ -1,7 +1,7 @@
 {
-  "versionCode": 39,
-  "versionName": "1.38",
-  "apkUrl": "https://mocro64farms.github.io/mocro64-farms-shop/mocro64-farms.apk",
-  "url": "https://mocro64farms.github.io/mocro64-farms-shop/mocro64-farms.apk",
-  "hinweis": "Neu: 📦 Bestellung verfolgen (erhalten/bereit/abgeholt) und 🛍️ Bundle-Pakete."
+  "versionCode": 40,
+  "versionName": "1.39",
+  "apkUrl": "https://mocro64-farms-shop.pages.dev/mocro64-farms.apk",
+  "url": "https://mocro64-farms-shop.pages.dev/mocro64-farms.apk",
+  "hinweis": "Neu: Fehler behoben (Audit), Bestellung verfolgen und Bundle-Pakete."
 }

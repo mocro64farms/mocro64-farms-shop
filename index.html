@@ -5598,7 +5598,7 @@ img{-webkit-user-drag:none}
   var WORKER_CATALOG_URL = "https://mocro64-auth.lele069.workers.dev/catalog";
   var CACHE_KEY = "mocro64-catalog-v1";
   var CART_KEY = "mocro64-cart-v1";
-  var SHOP_URL = "https://muse.ai/s/mocro64-farms-shop-xlxe7dixpygyxyt/PbFLEXNxDZj0FxZu5UQ88n6FyI9bu2EN9NM7wlje3rU";
+  var SHOP_URL = "https://mocro64-farms-shop.pages.dev/";
   var DESCRIPTIONS = {
     "hasch-drysift": "CBD Dry Sift Haschisch aus Marokko 🇲🇦 – max. 0,3 % THC",
     "rs-11-cali": "CBD-Blüten aus den USA 🇺🇸 – max. 0,3 % THC"
@@ -6332,15 +6332,16 @@ img{-webkit-user-drag:none}
   function cartSum() { return cartItems().reduce(function (s,i){ return s+i.sum; }, 0); }
   /* 🛍️ Bundle als Produkt in Katalog/Warenkorb einhängen */
   function bundleProduct(b) {
-    return { id: "bundle-" + String(b.id || b.name).replace(/[^a-zA-Z0-9_-]/g, "-"),
-      name: b.name.indexOf("🎁") === 0 ? b.name : "🎁 Bundle: " + b.name,
-      description: b.contents || "", category: "sonstiges", badge: "🎁 BUNDLE",
+    var bName = String(b.name || "Bundle");
+    return { id: "bundle-" + String(b.id || bName).replace(/[^a-zA-Z0-9_-]/g, "-"),
+      name: bName.indexOf("🎁") === 0 ? bName : "🎁 Bundle: " + bName,
+      description: typeof b.contents === "string" ? b.contents : "", category: "sonstiges", badge: "🎁 BUNDLE",
       available: true, status: "verfuegbar", stockGrams: null, imageUrl: "",
-      variants: [{ grams: Math.max(1, Math.round(Number(b.grams) || 1)), price: Number(b.price) || 0 }] };
+      variants: [{ grams: Math.max(1, Math.round(Number(b.grams) || 1)), price: isFinite(Number(b.price)) ? Number(b.price) : 0 }] };
   }
   window.__mocroEnsureBundleProducts = function (list) {
     if (!Array.isArray(list)) return;
-    list.filter(function (b) { return b && b.available !== false && b.name && Number(b.price) > 0; })
+    list.filter(function (b) { return b && b.available !== false && typeof b.name === "string" && b.name.trim() && isFinite(Number(b.price)) && Number(b.price) > 0; })
       .forEach(function (b) {
         var p = bundleProduct(b), found = false;
         for (var i = 0; i < catalog.products.length; i++)
@@ -8988,8 +8989,8 @@ window.__mocroRenderHistory=function(){
   var wrap=$("orderHistoryList");if(!wrap)return;
   var hist=[];try{hist=JSON.parse(localStorage.getItem("mocro64_orders_v1")||"[]");}catch(e){}
   if(!Array.isArray(hist)||!hist.length){wrap.innerHTML="<p>Noch keine Bestellung auf diesem Handy gespeichert.</p>";return;}
-  wrap.innerHTML=hist.map(function(o){
-    var items=(o.items||[]).map(function(i){return escH(i.name)+" "+escH(i.grams)+" g × "+escH(i.qty||1);}).join("<br>");
+  wrap.innerHTML=hist.filter(function(o){return o&&typeof o==="object";}).map(function(o){
+    var items=(Array.isArray(o.items)?o.items:[]).filter(function(i){return i&&typeof i==="object";}).map(function(i){return escH(i.name)+" "+escH(i.grams)+" g × "+escH(i.qty||1);}).join("<br>");
     var when=o.pickupDate?("Abholung: "+escH(String(o.pickupDate).split("-").reverse().join("."))+(o.pickupTime?" um "+escH(o.pickupTime)+" Uhr":"")):"";
     return '<div class="order-item">📦 <b>Code: '+escH(o.code||"")+'</b>'+(window.__mocroOrderSteps?window.__mocroOrderSteps(o.status||"erhalten"):'')+'<br>'+items+'<br><b>Gesamt: '+eurH(o.total)+'</b>'+(when?"<br>"+when:"")+'</div>';
   }).join("");
@@ -9001,7 +9002,7 @@ function renderReviews(){
   var wrap=$("reviewList");if(!wrap)return;
   var list=loadReviews();
   if(!list.length){wrap.innerHTML="<p>Noch keine Bewertungen – sei die erste Person, die anonym bewertet. ⭐</p>";return;}
-  wrap.innerHTML=list.map(function(r){
+  wrap.innerHTML=list.filter(function(r){return r&&typeof r==="object";}).map(function(r){
     var n=Math.max(0,Math.min(5,r.stars|0));
     return '<div class="review-item"><span class="review-stars">'+"★★★★★".slice(0,n)+"☆☆☆☆☆".slice(0,5-n)+'</span> <b>Anonym</b>'+(r.text?"<br>"+escH(r.text):"")+'</div>';
   }).join("");
@@ -11064,9 +11065,11 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
       if(!d||!d.ok||!Array.isArray(d.orders)||!d.orders.length) return;
       var hist=[]; try{hist=JSON.parse(localStorage.getItem("mocro64_orders_v1")||"[]");}catch(e){}
       if(!Array.isArray(hist)) hist=[];
+      hist=hist.filter(function(o){return o&&typeof o==="object";});
       var byCode={}, byId={};
       hist.forEach(function(o){ if(o){ if(o.code)byCode[o.code]=o; if(o.id)byId[o.id]=o; }});
       d.orders.forEach(function(s){
+        if(!s||typeof s!=="object") return;
         var o=byId[s.id]||byCode[s.code];
         if(!o){ o={code:s.code,items:s.items,total:s.total,pickupDate:s.pickupDate,pickupTime:s.pickupTime,ts:s.created}; hist.push(o); }
         o.id=s.id; o.status=s.status; o.statusUpdated=s.statusUpdated;
@@ -11109,7 +11112,7 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
   }
   function render(){
     var sec=ensureSection(), list=document.getElementById("bundleList");
-    var vis=bundles.filter(function(b){return b&&b.available!==false&&b.name&&Number(b.price)>0;});
+    var vis=bundles.filter(function(b){return b&&b.available!==false&&typeof b.name==="string"&&b.name.trim()&&isFinite(Number(b.price))&&Number(b.price)>0;});
     if(!vis.length){ sec.style.display="none"; list.innerHTML=""; return; }
     sec.style.display="block";
     list.innerHTML=vis.map(function(b,i){
@@ -11119,7 +11122,7 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
         +'<div style="font-size:1.2rem;font-weight:900">🎁 '+esc(b.name)+'</div>'
         +'<p style="margin:8px 0">'+esc(b.contents||"")+'</p>'
         +'<p style="margin:8px 0"><b>'+esc(Math.max(1,Math.round(Number(b.grams)||1)))+' g gesamt · '+eur(b.price)+'</b>'+save+'</p>'
-        +'<p style="margin:4px 0;opacity:.85">🌿 CBD-Produkte – max. 0,3 % THC · Nur Abholung · 18+</p>'
+        +'<p style="margin:4px 0;opacity:.85">⚠️ 🌿 CBD-Produkte – max. 0,3 % THC · Nur Abholung · 18+</p>'
         +'<button type="button" data-bundle-add="'+i+'" style="width:100%;padding:14px;border:0;border-radius:14px;background:#e10600;color:#fff;font-weight:900;font-size:1rem;cursor:pointer">In den Warenkorb · '+eur(b.price)+'</button></div>';
     }).join("");
     list.querySelectorAll("[data-bundle-add]").forEach(function(btn){
