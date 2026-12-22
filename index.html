@@ -4251,6 +4251,17 @@ img{-webkit-user-drag:none}
 
     window.MOCRO64_DESIGN = { shopName: name, logoUrl: logo, designTheme: s.designTheme }; document.body.setAttribute("data-design-theme",["sterne","feuer","blitz","schwarz-premium"].indexOf(s.designTheme)>=0?s.designTheme:"standard"); if(s.designTheme==="blitz"&&window.__mocroFlash)window.__mocroFlash();
     var shopClosed = s.shopClosed === true || s.shopClosed === "true" || s.shopClosed === 1;
+    /* ⏰ Shop-Zeiten (Standard 23:00 zu, 08:00 auf, Europe/Berlin) */
+    var _sh=(s.shopHours&&typeof s.shopHours==="object")?s.shopHours:{};
+    var _close=/^([01]\d|2[0-3]):[0-5]\d$/.test(String(_sh.closeAt||""))?String(_sh.closeAt):"23:00";
+    var _open=/^([01]\d|2[0-3]):[0-5]\d$/.test(String(_sh.openAt||""))?String(_sh.openAt):"08:00";
+    var _hoursClosed=false;
+    if(_sh.enabled!==false&&_close!==_open){
+      var _now; try{ var _p=new Intl.DateTimeFormat("de-DE",{timeZone:"Europe/Berlin",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(new Date()); var _hh=0,_mm=0; _p.forEach(function(p){if(p.type==="hour")_hh=Number(p.value)%24; if(p.type==="minute")_mm=Number(p.value);}); _now=_hh*60+_mm; }catch(e){ var _d=new Date(); _now=_d.getHours()*60+_d.getMinutes(); }
+      var _cm=Number(_close.slice(0,2))*60+Number(_close.slice(3,5)), _om=Number(_open.slice(0,2))*60+Number(_open.slice(3,5));
+      _hoursClosed=_cm>_om?(_now>=_cm||_now<_om):(_now>=_cm&&_now<_om);
+    }
+    if(_hoursClosed) shopClosed=true;
     var pickupFrom = cleanText(s.pickupFrom, 5);
     var pickupTo = cleanText(s.pickupTo, 5);
     if (!/^\d{2}:\d{2}$/.test(pickupFrom)) pickupFrom = "";
@@ -4275,7 +4286,7 @@ img{-webkit-user-drag:none}
       /* Hash lokal merken, damit Tarnung auch vor dem naechsten Settings-Laden greift. */
       _fakeHashCache: (function(){ try{ var h=cleanText(s.fakeChatCodeHash,128); if(h)localStorage.setItem('mocro64-fake-hash-v1',h); else localStorage.removeItem('mocro64-fake-hash-v1'); }catch(e){} return ''; })(),
       activeDevices: (s.activeDevices && typeof s.activeDevices === "object" && !Array.isArray(s.activeDevices)) ? s.activeDevices : {},
-      autoLogoutMinutes: (s.autoLogoutMinutes === undefined || s.autoLogoutMinutes === null || s.autoLogoutMinutes === "" || typeof s.autoLogoutMinutes === "boolean" || !isFinite(Number(s.autoLogoutMinutes)) || Number(s.autoLogoutMinutes) < 0) ? 60 : Math.min(1440, Number(s.autoLogoutMinutes)),
+      autoLogoutMinutes: (s.autoLogoutMinutes === undefined || s.autoLogoutMinutes === null || s.autoLogoutMinutes === "" || typeof s.autoLogoutMinutes === "boolean" || !isFinite(Number(s.autoLogoutMinutes)) || Number(s.autoLogoutMinutes) < 0) ? 5 : Math.min(1440, Number(s.autoLogoutMinutes)),
       vpnBlock: s.vpnBlock === true || s.vpnBlock === "true" || s.vpnBlock === 1 || s.vpnBlock === "1",
       deOnly: s.deOnly === true || s.deOnly === "true" || s.deOnly === 1 || s.deOnly === "1",
       emergencyLock: s.emergencyLock === true || s.emergencyLock === "true" || s.emergencyLock === 1 || s.emergencyLock === "1",
@@ -4288,6 +4299,9 @@ img{-webkit-user-drag:none}
         : (typeof s.loyalUsers === "string" ? s.loyalUsers.split(",").map(function(u){ return cleanText(u, 60); }).filter(Boolean) : []),
       regularUsers: Array.isArray(s.regularUsers) ? s.regularUsers.map(function(u){ return cleanText(u, 60); }).filter(Boolean)
         : (typeof s.regularUsers === "string" ? s.regularUsers.split(",").map(function(u){ return cleanText(u, 60); }).filter(Boolean) : []),
+      weeklyOffer: (s.weeklyOffer && typeof s.weeklyOffer === "object" && !Array.isArray(s.weeklyOffer)) ? s.weeklyOffer : {},
+      vipLevels: (s.vipLevels && typeof s.vipLevels === "object" && !Array.isArray(s.vipLevels)) ? s.vipLevels : {},
+      shopHours: (s.shopHours && typeof s.shopHours === "object" && !Array.isArray(s.shopHours)) ? s.shopHours : {},
       firstOrderEnabled: s.firstOrderEnabled !== false, firstOrderPercent: (isFinite(Number(s.firstOrderPercent)) && Number(s.firstOrderPercent) > 0 && Number(s.firstOrderPercent) <= 90) ? Number(s.firstOrderPercent) : 10, orderedUsers: Array.isArray(s.orderedUsers) ? s.orderedUsers.map(function(u){ return cleanText(u, 60); }).filter(Boolean) : [] };
     if (window.__mocroFeatRefresh) { try { window.__mocroFeatRefresh(); } catch (e) {} }
     if (window.__mocroGuardSettingsChanged) { try { window.__mocroGuardSettingsChanged(window.MOCRO64_SHOP_RULES); } catch (e) {} }
@@ -5226,7 +5240,7 @@ img{-webkit-user-drag:none}
 
 <script>
 /* ===== ⏰ Auto-Abmeldung + 🛡️ VPN-Sperre + 🌍 Nur Deutschland =====
-   Einstellungen (Admin-App): settings.autoLogoutMinutes (Standard 60,
+   Einstellungen (Admin-App): settings.autoLogoutMinutes (Standard 5,
    0 = aus), settings.vpnBlock (true/false), settings.deOnly (true/false).
    VPN/Land wird clientseitig bestmoeglich ueber oeffentliche IP-Info-APIs
    ohne Key geprueft (ipwho.is + ipapi.co, Timeout 5 s je Anfrage).
@@ -5239,7 +5253,7 @@ img{-webkit-user-drag:none}
   var VPN_CACHE_KEY = "mocro64_vpn_check_v1";
   var VPN_CACHE_MS = 10 * 60 * 1000;
   var VPN_PERIOD_MS = 5 * 60 * 1000;
-  var autoLogoutMinutes = 60;
+  var autoLogoutMinutes = 5;
   var vpnBlock = false;
   var deOnly = false;
   var emergencyLock = false;
@@ -5254,9 +5268,9 @@ img{-webkit-user-drag:none}
   var overlayBtn = null;
 
   function parseAutoLogoutMinutes(v) {
-    if (v === undefined || v === null || v === "" || typeof v === "boolean") return 60;
+    if (v === undefined || v === null || v === "" || typeof v === "boolean") return 5;
     var n = Number(v);
-    if (!isFinite(n) || n < 0) return 60;
+    if (!isFinite(n) || n < 0) return 5;
     return Math.min(1440, n);
   }
   function parseBoolSetting(v) {
@@ -5655,7 +5669,7 @@ img{-webkit-user-drag:none}
       });
   }
   function mocroDiscountInfo() {
-    var rules = mocroRules(), sub = cartSum(), out = { code: null, friend: null, vip: null, birthday: null, first: null, totalOff: 0 };
+    var rules = mocroRules(), sub = cartSum(), out = { code: null, friend: null, vip: null, birthday: null, first: null, weekly: null, vipLevel: null, totalOff: 0 };
     var _hist=[]; try{ _hist=JSON.parse(localStorage.getItem("mocro64_orders_v1")||"[]"); }catch(e){}
     var _user=mocroUser();
     var _ordered=(rules.orderedUsers||[]).some(function(u){return String(u).trim().toLowerCase()===String(_user).trim().toLowerCase();});
@@ -5673,13 +5687,46 @@ img{-webkit-user-drag:none}
     } else if (codeMatch) {
       out.code = { code: rules.discountCode, percent: rules.discountPercent, amount: Math.round(sub * rules.discountPercent) / 100 };
     }
-    if (mocroIsVip() && rules.vipDiscountPercent > 0) {
-      out.vip = { percent: rules.vipDiscountPercent, amount: Math.round(sub * rules.vipDiscountPercent) / 100 };
+    /* 🔥 Angebot der Woche: nur auf das Angebots-Produkt (oder alle) */
+    (function(){
+      var o=rules.weeklyOffer||{}, pct=Number(o.percent);
+      if(o.enabled!==true||!(pct>0&&pct<=90)) return;
+      if(/^\d{4}-\d{2}-\d{2}$/.test(String(o.until||""))){
+        var t=new Date(), iso=t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0");
+        if(iso>String(o.until)) return;
+      }
+      var base=0;
+      cartItems().forEach(function(i){
+        if(!o.productId||String(i.product.id)===String(o.productId)||String(i.product.name)===String(o.productName||"")) base+=i.sum;
+      });
+      if(base>0) out.weekly={percent:pct,amount:Math.round(base*pct)/100,productName:String(o.productName||"")};
+    })();
+    /* 💎 VIP-Level: höchster aus VIP- und Level-Rabatt wirkt */
+    var _levelPct=0,_levelLabel="";
+    (function(){
+      var lv=rules.vipLevels||{}; if(lv.enabled===false) return;
+      function num(x,d){ x=Number(x); return isFinite(x)?x:d; }
+      var tiers=[{key:"silber",label:"🥈 Silber",orders:num(lv.silverOrders,3),percent:num(lv.silverPercent,5)},
+        {key:"gold",label:"🥇 Gold",orders:num(lv.goldOrders,10),percent:num(lv.goldPercent,10)},
+        {key:"diamant",label:"💎 Diamant",orders:num(lv.diamondOrders,25),percent:num(lv.diamondPercent,15)}];
+      var count=0; try{ count=Number(localStorage.getItem("mocro64_order_count_v1"))||0; }catch(e){}
+      try{ var h=JSON.parse(localStorage.getItem("mocro64_orders_v1")||"[]"); if(Array.isArray(h)) count=Math.max(count,h.length); }catch(e){}
+      var assigned="", map=(lv.assignments&&typeof lv.assignments==="object")?lv.assignments:{};
+      Object.keys(map).forEach(function(k){ if(String(k).trim().toLowerCase()===String(_user||"").trim().toLowerCase()) assigned=String(map[k]||""); });
+      if(!assigned&&!mocroIsVip()) return;
+      var cur=null; tiers.forEach(function(t){ if(count>=t.orders) cur=t; });
+      if(assigned) tiers.forEach(function(t){ if(t.key===assigned) cur=t; });
+      if(cur&&cur.percent>0&&cur.percent<=90){ _levelPct=cur.percent; _levelLabel=cur.label; }
+    })();
+    var _vipPct=Math.max(rules.vipDiscountPercent||0,_levelPct);
+    if ((mocroIsVip()||_levelPct>0) && _vipPct > 0) {
+      out.vip = { percent: _vipPct, amount: Math.round(sub * _vipPct) / 100 };
+      if(_levelPct>= (rules.vipDiscountPercent||0) && _levelPct>0) out.vipLevel={percent:_levelPct,label:_levelLabel};
     }
     if (mocroIsBirthday() && rules.birthdayDiscountPercent > 0) {
       out.birthday = { percent: rules.birthdayDiscountPercent, amount: Math.round(sub * rules.birthdayDiscountPercent) / 100 };
     }
-    out.totalOff = Math.min(sub, (out.code ? out.code.amount : 0) + (out.friend ? out.friend.amount : 0) + (out.vip ? out.vip.amount : 0) + (out.birthday ? out.birthday.amount : 0) + (out.first ? out.first.amount : 0));
+    out.totalOff = Math.min(sub, (out.code ? out.code.amount : 0) + (out.friend ? out.friend.amount : 0) + (out.vip ? out.vip.amount : 0) + (out.birthday ? out.birthday.amount : 0) + (out.first ? out.first.amount : 0) + (out.weekly ? out.weekly.amount : 0));
     return out;
   }
   function mocroFinalSum() { return Math.max(0, Math.round((cartSum() - mocroDiscountInfo().totalOff) * 100) / 100); }
@@ -5693,7 +5740,8 @@ img{-webkit-user-drag:none}
     if (d.first) parts.push("🎉 Erstbestellung (-" + d.first.percent + " %): -" + euro(d.first.amount));
     if (d.code) parts.push("🎁 Rabatt-Code " + d.code.code + " (-" + d.code.percent + " %): -" + euro(d.code.amount));
     if (d.friend) parts.push("👥 Freunde-Code " + d.friend.code + " (-" + d.friend.percent + " %): -" + euro(d.friend.amount));
-    if (d.vip) parts.push("💎 VIP-Rabatt (-" + d.vip.percent + " %): -" + euro(d.vip.amount));
+    if (d.weekly) parts.push("🔥 Angebot der Woche" + (d.weekly.productName ? " " + d.weekly.productName : "") + " (-" + d.weekly.percent + " %): -" + euro(d.weekly.amount));
+    if (d.vip) parts.push((d.vipLevel ? "💎 VIP-Level " + d.vipLevel.label : "💎 VIP-Rabatt") + " (-" + d.vip.percent + " %): -" + euro(d.vip.amount));
     if (d.birthday) parts.push("🎂 Geburtstags-Rabatt (-" + d.birthday.percent + " %): -" + euro(d.birthday.amount));
     if (mocroGiftReached()) parts.push("🎁 Gratis-Geschenk ab " + euro(rules.giftFromAmount) + ": " + rules.giftText);
     return parts.join(" | ");
@@ -11260,5 +11308,238 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
   render();
 })();
 </script>
+<script>
+/* 📦 Reservieren + 🔥 Angebot der Woche + 💎 VIP-Level (v1.42)
+   Nur nach Anmeldung sichtbar. Daten: settings.weeklyOffer,
+   settings.vipLevels, Katalog + /reserve/* vom Worker.
+   Rabatt-Rechnung steckt in mocroDiscountInfo (Angebot nur auf das
+   Angebots-Produkt, VIP-Level = höchster VIP-/Level-Rabatt). */
+(function(){
+  "use strict";
+  var WORKER="https://mocro64-auth.lele069.workers.dev";
+  function token(){
+    try{ if(window.MOCRO64_AUTH&&window.MOCRO64_AUTH.getToken) return window.MOCRO64_AUTH.getToken()||""; }catch(e){}
+    try{ return localStorage.getItem("mocro_auth_token")||localStorage.getItem("mocro64-auth-token-v1")||""; }catch(e){ return ""; }
+  }
+  function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+  function eur(v){return Number(v||0).toLocaleString("de-DE",{style:"currency",currency:"EUR"});}
+  var state={settings:{},products:[],mine:[],username:"",loaded:false};
+  function cleanOffer(s){
+    var o=(s&&s.weeklyOffer&&typeof s.weeklyOffer==="object")?s.weeklyOffer:{};
+    var pct=Number(o.percent);
+    return {enabled:o.enabled===true,productId:String(o.productId||""),
+      productName:String(o.productName||"").slice(0,120),text:String(o.text||"").slice(0,300),
+      percent:(pct>0&&pct<=90)?pct:0,until:/^\d{4}-\d{2}-\d{2}$/.test(String(o.until||""))?String(o.until):""};
+  }
+  function offerActive(o){
+    if(!o.enabled||!(o.percent>0)) return false;
+    if(o.until){ var t=new Date(); var iso=t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0"); if(iso>o.until) return false; }
+    return true;
+  }
+  function cleanLevels(s){
+    var v=(s&&s.vipLevels&&typeof s.vipLevels==="object")?s.vipLevels:{};
+    function num(x,d,min,max){ x=Number(x); return (isFinite(x)&&x>=min&&x<=max)?x:d; }
+    return {enabled:v.enabled!==false,
+      silverOrders:num(v.silverOrders,3,0,10000),silverPercent:num(v.silverPercent,5,0,90),
+      goldOrders:num(v.goldOrders,10,0,10000),goldPercent:num(v.goldPercent,10,0,90),
+      diamondOrders:num(v.diamondOrders,25,0,10000),diamondPercent:num(v.diamondPercent,15,0,90),
+      assignments:(v.assignments&&typeof v.assignments==="object"&&!Array.isArray(v.assignments))?v.assignments:{}};
+  }
+  function orderCount(){
+    var n=0;
+    try{ n=Number(localStorage.getItem("mocro64_order_count_v1"))||0; }catch(e){}
+    try{ var h=JSON.parse(localStorage.getItem("mocro64_orders_v1")||"[]"); if(Array.isArray(h)) n=Math.max(n,h.length); }catch(e){}
+    return n;
+  }
+  function isVipUser(s,user){
+    var list=(s&&s.vipUsers)||[]; if(typeof list==="string") list=list.split(",");
+    return Array.isArray(list)&&!!user&&list.some(function(u){return String(u).trim().toLowerCase()===String(user).trim().toLowerCase();});
+  }
+  function levelInfo(s,user){
+    var lv=cleanLevels(s), count=orderCount();
+    var assigned="";
+    Object.keys(lv.assignments).forEach(function(k){
+      if(String(k).trim().toLowerCase()===String(user||"").trim().toLowerCase()) assigned=String(lv.assignments[k]||"");
+    });
+    var tiers=[
+      {key:"silber",label:"🥈 Silber",orders:lv.silverOrders,percent:lv.silverPercent},
+      {key:"gold",label:"🥇 Gold",orders:lv.goldOrders,percent:lv.goldPercent},
+      {key:"diamant",label:"💎 Diamant",orders:lv.diamondOrders,percent:lv.diamondPercent}];
+    var cur=null,next=null;
+    tiers.forEach(function(t){ if(count>=t.orders) cur=t; });
+    if(assigned){ tiers.forEach(function(t){ if(t.key===assigned) cur=t; }); }
+    if(cur){ var i=tiers.indexOf(cur); next=tiers[i+1]||null; }
+    else next=tiers[0];
+    var eligible=!!assigned||isVipUser(s,user);
+    return {enabled:lv.enabled,levels:lv,count:count,current:eligible?cur:null,
+      next:next,assigned:assigned,eligible:eligible,tiers:tiers};
+  }
+  function cleanHours(s){
+    var h=(s&&s.shopHours&&typeof s.shopHours==="object")?s.shopHours:{};
+    function t(x,d){ return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(x||""))?String(x):d; }
+    return {enabled:h.enabled!==false,closeAt:t(h.closeAt,"23:00"),openAt:t(h.openAt,"08:00")};
+  }
+  function berlinMinutes(){
+    try{
+      var parts=new Intl.DateTimeFormat("de-DE",{timeZone:"Europe/Berlin",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(new Date());
+      var hh=0,mm=0; parts.forEach(function(p){ if(p.type==="hour")hh=Number(p.value)%24; if(p.type==="minute")mm=Number(p.value); });
+      return hh*60+mm;
+    }catch(e){ var d=new Date(); return d.getHours()*60+d.getMinutes(); }
+  }
+  function hoursClosed(s){
+    var h=cleanHours(s); if(!h.enabled) return false;
+    function m(t){ return Number(t.slice(0,2))*60+Number(t.slice(3,5)); }
+    var now=berlinMinutes(), close=m(h.closeAt), open=m(h.openAt);
+    if(close===open) return false;
+    if(close>open) return now>=close||now<open;
+    return now>=close&&now<open;
+  }
+  window.__mocroShopHours=function(){ return cleanHours(state.settings); };
+  window.__mocroShopHoursClosed=function(){ return hoursClosed(state.settings); };
+  function applyHoursUI(){
+    var h=cleanHours(state.settings), closed=hoursClosed(state.settings);
+    var banner=document.getElementById("shopHoursBanner");
+    if(closed){
+      if(!banner){ banner=document.createElement("div"); banner.id="shopHoursBanner";
+        banner.style.cssText="position:sticky;top:0;z-index:9999;background:#e10600;color:#fff;font-weight:900;text-align:center;padding:14px;font-size:1.05rem";
+        document.body.insertBefore(banner,document.body.firstChild); }
+      banner.style.display="block";
+      banner.textContent="🌙 Geschlossen von "+h.closeAt+" bis "+h.openAt+" Uhr morgens – Bestellen geht ab "+h.openAt+" Uhr wieder.";
+    } else if(banner) banner.style.display="none";
+    ["anonOrderBtn","botBtn"].forEach(function(id){
+      var b=document.getElementById(id); if(!b) return;
+      if(closed){ b.disabled=true; b.setAttribute("data-hours-closed","1"); }
+      else if(b.getAttribute("data-hours-closed")){ b.disabled=false; b.removeAttribute("data-hours-closed"); }
+    });
+  }
+  setInterval(applyHoursUI,15000);
+  window.__mocroWeeklyOffer=function(){ return cleanOffer(state.settings); };
+  window.__mocroVipLevelInfo=function(user){ return levelInfo(state.settings,user||state.username); };
+  function statusLabel(st){
+    return st==="aufdemweg"?"🛬 Auf dem Weg":st==="ausverkauft"?"🚫 Ausverkauft":"✅ Verfügbar";
+  }
+  function ensureSection(){
+    var sec=document.getElementById("featSection");
+    if(sec) return sec;
+    sec=document.createElement("section"); sec.id="featSection"; sec.style.display="none";
+    sec.innerHTML='<div id="featBox" style="display:grid;gap:12px"></div>';
+    var anchor=document.getElementById("bundleSection")||document.getElementById("bestellverlaufTitel")||document.getElementById("orderHistoryTitle");
+    var anchorSec=anchor?(anchor.id==="bundleSection"?anchor:anchor.closest("section")):null;
+    if(anchorSec&&anchorSec.parentNode) anchorSec.parentNode.insertBefore(sec,anchorSec);
+    else if(document.body) document.body.appendChild(sec);
+    return sec;
+  }
+  function card(html,border){
+    return '<div style="border:2px solid '+(border||"#e10600")+';border-radius:18px;padding:16px;background:rgba(0,0,0,.25)">'+html+'</div>';
+  }
+  function render(){
+    var sec=ensureSection(), box=document.getElementById("featBox");
+    if(!token()||!state.loaded){ sec.style.display="none"; box.innerHTML=""; return; }
+    var s=state.settings, o=cleanOffer(s), li=levelInfo(s,state.username);
+    var html="";
+    if(offerActive(o)){
+      var prod=state.products.filter(function(p){return String(p.id)===o.productId;})[0];
+      var pname=prod?prod.name:(o.productName||"Alle Produkte");
+      html+=card('<div style="font-size:1.35rem;font-weight:900">🔥 Angebot der Woche</div>'
+        +'<p style="margin:8px 0;font-size:1.1rem"><b>'+esc(pname)+'</b> · <span style="color:#4ade80;font-weight:900">-'+esc(o.percent)+' %</span>'
+        +(o.until?' · bis '+esc(o.until.split("-").reverse().join(".")):"")+'</p>'
+        +(o.text?'<p style="margin:8px 0">'+esc(o.text)+'</p>':"")
+        +'<p style="margin:4px 0;opacity:.85">Rabatt wird im Warenkorb automatisch abgezogen. ⚠️ 🌿 CBD-Produkte – max. 0,3 % THC · Nur Abholung · 18+</p>',"#f97316");
+    }
+    if(li.enabled){
+      var cur=li.current;
+      var prog=li.next?('Noch <b>'+Math.max(0,li.next.orders-li.count)+' Bestellung(en)</b> bis '+esc(li.next.label)+' (-'+esc(li.next.percent)+' %)'):"🏆 Höchste Stufe erreicht!";
+      html+=card('<div style="font-size:1.25rem;font-weight:900">💎 VIP-Level: '+(cur?esc(cur.label)+' · -'+esc(cur.percent)+' % Rabatt':"noch kein Level")+'</div>'
+        +'<p style="margin:8px 0">Deine Bestellungen: <b>'+esc(li.count)+'</b> · '+prog+'</p>'
+        +'<p style="margin:4px 0;opacity:.85">🥈 Silber ab '+esc(li.levels.silverOrders)+' (-'+esc(li.levels.silverPercent)+' %) · 🥇 Gold ab '+esc(li.levels.goldOrders)+' (-'+esc(li.levels.goldPercent)+' %) · 💎 Diamant ab '+esc(li.levels.diamondOrders)+' (-'+esc(li.levels.diamondPercent)+' %)'
+        +(li.eligible?"":"<br>Level-Rabatt gilt für VIP-Kunden – der Inhaber kann dich freischalten.")+'</p>',"#f5c518");
+    }
+    var vip=isVipUser(s,state.username);
+    var reservable=state.products.filter(function(p){
+      var vipOnly=p&&(p.vipOnly===true||p.vipOnly==="true"||p.vipOnly===1);
+      return p&&p.name&&Array.isArray(p.variants)&&p.variants.length&&(!vipOnly||vip);
+    });
+    var opts=reservable.map(function(p,i){
+      var st=p.status||(p.available===false?"ausverkauft":"verfuegbar");
+      return '<option value="'+i+'">'+esc(p.name)+" · "+esc(statusLabel(st))+"</option>";
+    }).join("");
+    var mineHtml=state.mine.length?state.mine.map(function(r){
+      var st=r.status==="bestaetigt"?"✅ Bestätigt":r.status==="erledigt"?"📦 Erledigt":"🧾 Neu – wartet auf Inhaber";
+      return '<p style="margin:6px 0">📦 <b>'+esc(r.productName)+"</b> · "+esc(r.grams)+" g × "+esc(r.qty)+" · "+eur(Number(r.price)*Number(r.qty))+"<br>"+esc(st)+"</p>";
+    }).join(""):'<p style="margin:6px 0;opacity:.85">Noch keine Reservierung.</p>';
+    html+=card('<div style="font-size:1.25rem;font-weight:900">📦 Reservieren</div>'
+      +'<p style="margin:8px 0">Sorte reservieren – auch 🛬 auf dem Weg oder 🚫 ausverkauft. Der Inhaber bestätigt deine Reservierung.</p>'
+      +'<label style="display:block;margin:8px 0">Sorte<select id="reserveProduct" style="width:100%;padding:12px;border-radius:10px;margin-top:4px">'+opts+'</select></label>'
+      +'<label style="display:block;margin:8px 0">Menge<select id="reserveVariant" style="width:100%;padding:12px;border-radius:10px;margin-top:4px"></select></label>'
+      +'<label style="display:block;margin:8px 0">Nachricht (optional)<input id="reserveNote" maxlength="300" style="width:100%;padding:12px;border-radius:10px;margin-top:4px" placeholder="z. B. bitte zurücklegen"></label>'
+      +'<button type="button" id="reserveBtn" style="width:100%;padding:14px;border:0;border-radius:14px;background:#e10600;color:#fff;font-weight:900;font-size:1rem;cursor:pointer">📦 Jetzt reservieren</button>'
+      +'<p id="reserveMsg" style="margin:8px 0;font-weight:bold"></p>'
+      +'<p style="margin:4px 0;opacity:.85">⚠️ 🌿 CBD-Produkte – max. 0,3 % THC · Nur Abholung · Zahlung bei Abholung · 18+</p>'
+      +'<h3 style="margin:14px 0 4px">Meine Reservierungen</h3>'+mineHtml);
+    box.innerHTML=html;
+    sec.style.display="block";
+    var pSel=document.getElementById("reserveProduct"), vSel=document.getElementById("reserveVariant");
+    function fillVariants(){
+      var p=reservable[Number(pSel.value)]; if(!p){ vSel.innerHTML=""; return; }
+      vSel.innerHTML=p.variants.map(function(v,i){
+        return '<option value="'+i+'">'+esc(v.grams)+" g · "+eur(v.price)+"</option>";
+      }).join("");
+    }
+    if(pSel){ pSel.addEventListener("change",fillVariants); fillVariants(); }
+    var btn=document.getElementById("reserveBtn");
+    if(btn) btn.addEventListener("click",function(){
+      var p=reservable[Number(pSel.value)]; if(!p) return;
+      var v=p.variants[Number(vSel.value)]; if(!v) return;
+      var msg=document.getElementById("reserveMsg");
+      btn.disabled=true; msg.textContent="⏳ Reservierung wird gesendet …";
+      fetch(WORKER+"/reserve/create",{method:"POST",cache:"no-store",credentials:"omit",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({token:token(),productId:p.id,grams:Number(v.grams),qty:1,
+          note:(document.getElementById("reserveNote")||{}).value||""})})
+      .then(function(r){return r.json().catch(function(){return{};}).then(function(d){return{ok:r.ok,d:d};});})
+      .then(function(x){
+        btn.disabled=false;
+        if(x.ok&&x.d&&x.d.ok){ msg.textContent="✅ Reserviert! Der Inhaber bestätigt sie in der Admin-App."; load(true); }
+        else msg.textContent="❌ "+((x.d&&x.d.error)||"Reservierung ging nicht. Bitte noch einmal versuchen.");
+      }).catch(function(){ btn.disabled=false; msg.textContent="❌ Keine Verbindung. Bitte Internet prüfen."; });
+    });
+  }
+  function post(path,payload){
+    return fetch(WORKER+path,{method:"POST",cache:"no-store",credentials:"omit",
+      headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)})
+      .then(function(r){return r.json();});
+  }
+  function load(force){
+    var tk=token();
+    if(!tk){ state.loaded=false; render();
+      fetch(WORKER+"/settings?t="+Date.now(),{cache:"no-store",credentials:"omit"})
+        .then(function(r){return r.json();}).then(function(d){
+          state.settings=(d&&(d.settings||d))||{}; applyHoursUI();
+        }).catch(function(){ applyHoursUI(); });
+      return; }
+    Promise.all([
+      fetch(WORKER+"/settings?t="+Date.now(),{cache:"no-store",credentials:"omit",headers:{"Authorization":"Bearer "+tk}}).then(function(r){return r.json();}).catch(function(){return{};}),
+      fetch(WORKER+"/catalog?t="+Date.now(),{cache:"no-store",credentials:"omit",headers:{"Authorization":"Bearer "+tk}}).then(function(r){return r.json();}).catch(function(){return{};}),
+      post("/auth/me",{token:tk}).catch(function(){return{};}),
+      post("/reserve/my",{token:tk}).catch(function(){return{};}),
+      post("/order/my",{token:tk}).catch(function(){return{};})
+    ]).then(function(res){
+      state.settings=(res[0]&&(res[0].settings||res[0]))||{};
+      state.products=(res[1]&&Array.isArray(res[1].products))?res[1].products:[];
+      state.username=(res[2]&&res[2].username)||state.username||"";
+      state.mine=(res[3]&&Array.isArray(res[3].reservations))?res[3].reservations:[];
+      var orders=(res[4]&&Array.isArray(res[4].orders))?res[4].orders:[];
+      if(orders.length){ try{ localStorage.setItem("mocro64_order_count_v1",String(orders.length)); }catch(e){} }
+      state.loaded=true; render(); applyHoursUI();
+      try{ if(window.MOCRO64_FEATURES&&window.MOCRO64_FEATURES.refresh) window.MOCRO64_FEATURES.refresh(); }catch(e){}
+      try{ if(window.renderCart) window.renderCart(); }catch(e){}
+    }).catch(function(){});
+  }
+  window.__mocroFeatLoad=load;
+  setTimeout(load,2000); setInterval(load,60000);
+  document.addEventListener("visibilitychange",function(){ if(!document.hidden) load(); });
+})();
+</script>
+
 </body>
 </html>
