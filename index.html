@@ -4270,6 +4270,7 @@ img{-webkit-user-drag:none}
       birthdayDiscountPercent: (isFinite(Number(s.birthdayDiscountPercent)) && Number(s.birthdayDiscountPercent) > 0 && Number(s.birthdayDiscountPercent) <= 90) ? Number(s.birthdayDiscountPercent) : 0,
       vipMessage: cleanText(s.vipMessage, 300), broadcastMessage: cleanText(s.broadcastMessage, 300), broadcastAt: Number(s.broadcastAt) || 0, dailyColorEnabled: s.dailyColorEnabled !== false,
       vipEntryCode: cleanText(s.vipEntryCode, 60),
+      pickupSlots: Array.isArray(s.pickupSlots) ? s.pickupSlots.slice(0, 200) : [],
       fakeChatCodeHash: cleanText(s.fakeChatCodeHash, 128),
       /* Hash lokal merken, damit Tarnung auch vor dem naechsten Settings-Laden greift. */
       _fakeHashCache: (function(){ try{ var h=cleanText(s.fakeChatCodeHash,128); if(h)localStorage.setItem('mocro64-fake-hash-v1',h); else localStorage.removeItem('mocro64-fake-hash-v1'); }catch(e){} return ''; })(),
@@ -6591,6 +6592,7 @@ img{-webkit-user-drag:none}
     if (!dateEl.value) problems.push("Bitte wähle ein Abholdatum.");
     else if (dateEl.value < iso) problems.push("Das Abholdatum liegt in der Vergangenheit. Bitte wähle ein neues Datum.");
     if (!timeEl.value) problems.push("Bitte wähle eine Abholuhrzeit.");
+    if (window.__mocroSlotProblem) { var _slotProblem = window.__mocroSlotProblem(dateEl.value, timeEl.value); if (_slotProblem) problems.push(_slotProblem); }
     var rules = window.MOCRO64_SHOP_RULES || {};
     if (rules.shopClosed) problems.push("🚫 Shop pausiert – Bestellen ist gerade deaktiviert.");
     else if (timeEl.value && ((rules.pickupFrom && timeEl.value < rules.pickupFrom) || (rules.pickupTo && timeEl.value > rules.pickupTo)))
@@ -11153,6 +11155,109 @@ document.querySelectorAll("[data-quick]").forEach(function(b){
   }
   setTimeout(load,1800); setInterval(load,60000);
   document.addEventListener("visibilitychange",function(){ if(!document.hidden) load(); });
+})();
+</script>
+
+<script>
+/* 📅 Termin-Vergabe: Kunde kann nur freie Termine waehlen.
+   settings.pickupSlots vom Inhaber (Admin 📅 Termine). Keine Termine
+   eingerichtet = Datum/Uhrzeit wie bisher frei waehlen. */
+(function () {
+  var DATE_ID = "pickupDate", TIME_ID = "pickupTime";
+  function slotsRaw() { try { return (window.MOCRO64_SHOP_RULES||{}).pickupSlots; } catch (e) { return null; } }
+  function cleanSlots(raw) {
+    if (!Array.isArray(raw)) return [];
+    var today = new Date();
+    var iso = today.getFullYear() + "-" + String(today.getMonth()+1).padStart(2,"0") + "-" + String(today.getDate()).padStart(2,"0");
+    return raw.filter(function (s) {
+      return s && /^\d{4}-\d{2}-\d{2}$/.test(String(s.date||""))
+        && /^\d{2}:\d{2}$/.test(String(s.time||"")) && String(s.date) >= iso;
+    }).map(function (s) {
+      return { date: String(s.date), time: String(s.time),
+        status: s.status === "vergeben" ? "vergeben" : "frei" };
+    }).sort(function (a,b){ return (a.date+a.time).localeCompare(b.date+b.time); }).slice(0,200);
+  }
+  window.__mocroPickupSlots = function () { return cleanSlots(slotsRaw()); };
+  window.__mocroSlotProblem = function (date, time) {
+    var slots = window.__mocroPickupSlots();
+    if (!slots.length) return "";
+    var hit = null;
+    slots.forEach(function (s) { if (s.date === date && s.time === time) hit = s; });
+    if (!hit) return "📅 Bitte wähle einen freien Termin aus der Liste.";
+    if (hit.status !== "frei") return "🚫 Dieser Termin ist vergeben. Bitte wähle einen freien Termin.";
+    return "";
+  };
+  var lastSig = "";
+  function fmtSlot(s) {
+    var d = new Date(s.date + "T12:00:00");
+    var day = isNaN(d) ? s.date : d.toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"});
+    return day + " · " + s.time + " Uhr";
+  }
+  function render() {
+    var dateEl = document.getElementById(DATE_ID), timeEl = document.getElementById(TIME_ID);
+    if (!dateEl || !timeEl) return;
+    var slots = window.__mocroPickupSlots();
+    var sig = JSON.stringify(slots) + "|" + dateEl.value + "|" + timeEl.value;
+    if (sig === lastSig) return;
+    lastSig = sig;
+    var box = document.getElementById("pickupSlotsBox");
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "pickupSlotsBox";
+      var anchor = dateEl.closest("label") || dateEl;
+      anchor.parentNode.insertBefore(box, anchor);
+    }
+    var labels = [dateEl.closest("label"), timeEl.closest("label"),
+      document.querySelector('label[for="' + DATE_ID + '"]'),
+      document.querySelector('label[for="' + TIME_ID + '"]')];
+    if (!slots.length) {
+      box.style.display = "none"; box.innerHTML = "";
+      labels.forEach(function (l) { if (l) l.style.display = ""; });
+      dateEl.style.display = ""; timeEl.style.display = "";
+      return;
+    }
+    labels.forEach(function (l) { if (l) l.style.display = "none"; });
+    dateEl.style.display = "none"; timeEl.style.display = "none";
+    var free = slots.filter(function (s) { return s.status === "frei"; });
+    /* Ausgewaehlter Termin inzwischen vergeben/weg -> Auswahl loeschen. */
+    if (dateEl.value && timeEl.value && window.__mocroSlotProblem(dateEl.value, timeEl.value)) {
+      dateEl.value = ""; timeEl.value = "";
+    }
+    box.style.display = "block";
+    box.innerHTML = '<p style="font-weight:bold;margin:10px 0 6px">📅 Freien Abhol-Termin wählen</p>'
+      + (free.length ? "" : '<p>🚫 Gerade keine freien Termine. Bitte später noch einmal schauen.</p>')
+      + '<div style="display:flex;flex-wrap:wrap;gap:8px">'
+      + slots.map(function (s, i) {
+          var sel = dateEl.value === s.date && timeEl.value === s.time;
+          var frei = s.status === "frei";
+          return '<button type="button" data-slot="' + i + '"' + (frei ? "" : " disabled")
+            + ' style="padding:12px 14px;border-radius:10px;font-weight:bold;cursor:' + (frei ? "pointer" : "not-allowed")
+            + ';border:2px solid ' + (sel ? "#22c55e" : (frei ? "#888" : "#444"))
+            + ';background:' + (sel ? "#14532d" : (frei ? "transparent" : "rgba(128,128,128,.18)"))
+            + ';color:inherit;opacity:' + (frei ? "1" : ".55") + '">'
+            + (frei ? "✅ " : "🚫 ") + fmtSlot(s) + (frei ? "" : " vergeben") + "</button>";
+        }).join("")
+      + "</div>"
+      + (dateEl.value && timeEl.value
+          ? '<p style="font-weight:bold">📅 Dein Termin: ' + fmtSlot({date:dateEl.value,time:timeEl.value}) + "</p>" : "");
+    var btns = box.querySelectorAll("[data-slot]");
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].addEventListener("click", function () {
+        var s = slots[Number(this.getAttribute("data-slot"))];
+        if (!s || s.status !== "frei") return;
+        dateEl.value = s.date; timeEl.value = s.time;
+        ["input","change"].forEach(function (ev) {
+          dateEl.dispatchEvent(new Event(ev, { bubbles: true }));
+          timeEl.dispatchEvent(new Event(ev, { bubbles: true }));
+        });
+        lastSig = ""; render();
+      });
+    }
+  }
+  window.__mocroRenderPickupSlots = render;
+  setInterval(render, 1500);
+  document.addEventListener("DOMContentLoaded", render);
+  render();
 })();
 </script>
 </body>
